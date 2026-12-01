@@ -128,7 +128,10 @@ pub fn run(seed: u64, count: usize) -> FuzzStats {
         for i in 0..cube.triangles.len() {
             let t = cube.triangle(i).unwrap();
             let n = cube.face_normal(i).unwrap();
-            s.push_str(&format!("facet normal {} {} {}\nouter loop\n", n.x, n.y, n.z));
+            s.push_str(&format!(
+                "facet normal {} {} {}\nouter loop\n",
+                n.x, n.y, n.z
+            ));
             for v in t {
                 s.push_str(&format!("vertex {} {} {}\n", v.x, v.y, v.z));
             }
@@ -161,8 +164,10 @@ pub fn run(seed: u64, count: usize) -> FuzzStats {
             1 => {
                 stats.mesh_cases += 1;
                 let mut bad = binary.clone();
-                let pos = 84 + rng.below((bad.len() - 84) as u32) as usize;
-                bad[pos..pos + 4].copy_from_slice(&f32::NAN.to_le_bytes());
+                if bad.len() >= 88 {
+                    let pos = 84 + rng.below((bad.len() - 88) as u32) as usize;
+                    bad[pos..pos + 4].copy_from_slice(&f32::NAN.to_le_bytes());
+                }
                 std::panic::catch_unwind(|| load_mesh_named("bad.stl", &bad, LIMITS).is_ok())
             }
             2 => {
@@ -186,9 +191,7 @@ pub fn run(seed: u64, count: usize) -> FuzzStats {
                 for b in &mut bytes {
                     *b = rng.next_u32() as u8;
                 }
-                std::panic::catch_unwind(|| {
-                    load_mesh_named("random.bin", &bytes, LIMITS).is_ok()
-                })
+                std::panic::catch_unwind(|| load_mesh_named("random.bin", &bytes, LIMITS).is_ok())
             }
             5 => {
                 stats.mesh_cases += 1;
@@ -252,7 +255,8 @@ pub fn run_json(seed: u64, count: usize) -> FuzzStats {
         ..Default::default()
     };
     let mut rng = Rng::new(seed.max(1));
-    let valid = r#"{"layerHeight":0.2,"wallCount":2,"infillPattern":"lines","supportEnabled":false}"#;
+    let valid =
+        r#"{"layerHeight":0.2,"wallCount":2,"infillPattern":"lines","supportEnabled":false}"#;
     for i in 0..count {
         stats.total += 1;
         stats.json_cases += 1;
