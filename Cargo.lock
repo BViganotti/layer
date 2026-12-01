@@ -16,6 +16,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "layer-bench"
+version = "0.1.0"
+dependencies = [
+ "layer-engine",
+ "layer-fill",
+ "layer-gcode",
+ "layer-geom",
+ "layer-mesh",
+ "layer-slice",
+]
+
+[[package]]
 name = "layer-engine"
 version = "0.1.0"
 dependencies = [
@@ -31,6 +43,7 @@ name = "layer-fill"
 version = "0.1.0"
 dependencies = [
  "layer-geom",
+ "layer-mesh",
  "layer-slice",
 ]
 
