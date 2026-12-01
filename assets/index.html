@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Layer — local slicer and print simulator</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="mark" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div>
+      <h1>Layer</h1>
+      <p>local slicer &amp; print simulator</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <label class="select-wrap">
+      <span class="label">Printer</span>
+      <select id="printer" aria-label="Printer profile"></select>
+    </label>
+    <button id="demo" class="btn ghost" type="button">Demo part</button>
+    <label class="btn ghost file-btn">
+      Open model
+      <input id="file" type="file" accept=".stl,.obj,model/stl,model/obj" hidden>
+    </label>
+    <button id="slice" class="btn primary" type="button" disabled>Slice</button>
+  </div>
+  <div class="status-line">
+    <span id="status-dot" class="dot"></span>
+    <span id="status-text">ready</span>
+    <span id="status-detail" class="muted"></span>
+  </div>
+</header>
+
+<main class="shell">
+  <aside class="panel settings" aria-label="Slice settings">
+    <div class="panel-head">
+      <h2>Process</h2>
+      <span class="hint">changes apply on next slice</span>
+    </div>
+
+    <section class="group">
+      <h3>Quality</h3>
+      <label class="row"><span>Layer height</span><input id="layerHeight" type="number" min="0.04" max="1.2" step="0.02" value="0.2"><em>mm</em></label>
+      <label class="row"><span>First layer</span><input id="firstLayerHeight" type="number" min="0.04" max="1.2" step="0.02" value="0.2"><em>mm</em></label>
+      <label class="row"><span>Line width</span><input id="lineWidth" type="number" min="0.1" max="2" step="0.01" value="0.45"><em>mm</em></label>
+      <label class="row"><span>Walls</span><input id="walls" type="number" min="0" max="8" step="1" value="2"><em></em></label>
+      <label class="row"><span>Top layers</span><input id="topLayers" type="number" min="0" max="50" step="1" value="3"><em></em></label>
+      <label class="row"><span>Bottom layers</span><input id="bottomLayers" type="number" min="0" max="50" step="1" value="3"><em></em></label>
+    </section>
+
+    <section class="group">
+      <h3>Infill</h3>
+      <label class="row"><span>Pattern</span>
+        <select id="pattern">
+          <option value="lines">Lines</option>
+          <option value="grid">Grid</option>
+          <option value="gyroid">Gyroid</option>
+        </select><em></em>
+      </label>
+      <label class="row"><span>Density</span><input id="density" type="range" min="0" max="100" step="1" value="20"><em id="densityVal">20%</em></label>
+      <label class="row"><span>Angle</span><input id="angle" type="number" min="-90" max="180" step="5" value="45"><em>deg</em></label>
+    </section>
+
+    <section class="group">
+      <h3>Support</h3>
+      <label class="row check"><span>Generate supports</span><input id="support" type="checkbox"><em></em></label>
+      <label class="row"><span>Overhang angle</span><input id="supportAngle" type="number" min="0" max="90" step="5" value="50"><em>deg</em></label>
+      <label class="row"><span>Density</span><input id="supportDensity" type="range" min="2" max="50" step="1" value="15"><em id="supportDensityVal">15%</em></label>
+    </section>
+
+    <section class="group">
+      <h3>Adhesion</h3>
+      <label class="row"><span>Skirt loops</span><input id="skirt" type="number" min="0" max="10" step="1" value="1"><em></em></label>
+      <label class="row"><span>Brim width</span><input id="brim" type="number" min="0" max="20" step="0.5" value="0"><em>mm</em></label>
+      <label class="row"><span>Centre on bed</span><input id="center" type="checkbox" checked><em></em></label>
+    </section>
+
+    <section class="group">
+      <h3>Speed &amp; heat</h3>
+      <label class="row"><span>Perimeter</span><input id="perimeterSpeed" type="number" min="1" max="600" step="5" value="45"><em>mm/s</em></label>
+      <label class="row"><span>Infill</span><input id="infillSpeed" type="number" min="1" max="600" step="5" value="60"><em>mm/s</em></label>
+      <label class="row"><span>Travel</span><input id="travelSpeed" type="number" min="1" max="600" step="5" value="150"><em>mm/s</em></label>
+      <label class="row"><span>Nozzle</span><input id="nozzleTemp" type="number" min="0" max="350" step="5" value="200"><em>°C</em></label>
+      <label class="row"><span>Bed</span><input id="bedTemp" type="number" min="0" max="150" step="5" value="60"><em>°C</em></label>
+      <label class="row"><span>Fan</span><input id="fan" type="range" min="0" max="100" step="5" value="100"><em id="fanVal">100%</em></label>
+    </section>
+  </aside>
+
+  <section class="workspace">
+    <div class="view-tabs" role="tablist">
+      <button class="tab active" id="tab3d" role="tab" aria-selected="true" type="button">3D preview</button>
+      <button class="tab" id="tabLayer" role="tab" aria-selected="false" type="button">Layer</button>
+      <button class="tab" id="tabGcode" role="tab" aria-selected="false" type="button">G-code</button>
+      <div class="legend" id="legend">
+        <span><i class="sw perimeter"></i>wall</span>
+        <span><i class="sw infill"></i>infill</span>
+        <span><i class="sw solid"></i>solid</span>
+        <span><i class="sw support"></i>support</span>
+        <span><i class="sw bridge"></i>bridge</span>
+      </div>
+    </div>
+
+    <div id="view3d" class="view active">
+      <canvas id="canvas3d" aria-label="3D model and toolpath preview"></canvas>
+      <div class="empty" id="empty3d">
+        <div class="empty-mark">◫</div>
+        <h2>Bring a mesh</h2>
+        <p>Open an STL or OBJ, or load the demo bracket. Everything stays on this machine.</p>
+        <div class="empty-actions">
+          <label class="btn primary file-btn">Choose a file<input id="file2" type="file" accept=".stl,.obj" hidden></label>
+          <button id="demo2" class="btn ghost" type="button">Load demo</button>
+        </div>
+      </div>
+      <div class="hud" id="hud3d"><span>drag to orbit</span><span>wheel to zoom</span><span>double-click to reset</span></div>
+    </div>
+
+    <div id="viewLayer" class="view">
+      <canvas id="canvas2d" aria-label="2D layer preview"></canvas>
+      <div class="hud" id="hud2d"></div>
+    </div>
+
+    <div id="viewGcode" class="view gcode-view">
+      <div class="gcode-bar">
+        <input id="gcodeSearch" type="search" placeholder="filter G-code lines…">
+        <span id="gcodeInfo" class="muted"></span>
+        <button id="download" class="btn small" type="button" disabled>Download .gcode</button>
+      </div>
+      <pre id="gcode" tabindex="0">Slice a model to inspect the generated program.</pre>
+    </div>
+
+    <div class="timeline">
+      <button id="play" class="btn round" type="button" title="Play layer animation" disabled>▶</button>
+      <input id="layerSlider" type="range" min="0" max="0" value="0" step="1" disabled aria-label="Layer">
+      <div class="layer-readout">
+        <strong id="layerNumber">layer —</strong>
+        <span id="layerZ">—</span>
+        <span id="layerArea">—</span>
+      </div>
+      <div class="progress-wrap" title="Slice progress">
+        <div id="progress" class="progress"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel stats" aria-label="Print statistics">
+    <div class="panel-head"><h2>Print report</h2><span id="gcodeHash" class="hint mono"></span></div>
+    <div class="stat-grid">
+      <div class="stat"><span>Layers</span><strong id="stLayers">—</strong></div>
+      <div class="stat"><span>Height</span><strong id="stHeight">—</strong></div>
+      <div class="stat"><span>Time</span><strong id="stTime">—</strong></div>
+      <div class="stat"><span>Filament</span><strong id="stFilament">—</strong></div>
+      <div class="stat"><span>Volume</span><strong id="stVolume">—</strong></div>
+      <div class="stat"><span>G-code</span><strong id="stGcode">—</strong></div>
+      <div class="stat"><span>Supports</span><strong id="stSupport">—</strong></div>
+      <div class="stat"><span>Bridges</span><strong id="stBridge">—</strong></div>
+    </div>
+
+    <section class="group compact">
+      <h3>Model health</h3>
+      <dl class="kv">
+        <dt>Watertight</dt><dd id="mWatertight">—</dd>
+        <dt>Manifold</dt><dd id="mManifold">—</dd>
+        <dt>Triangles</dt><dd id="mTriangles">—</dd>
+        <dt>Volume</dt><dd id="mVolume">—</dd>
+        <dt>Slice error</dt><dd id="mError">—</dd>
+        <dt>Bounds</dt><dd id="mBounds">—</dd>
+      </dl>
+    </section>
+
+    <section class="group compact">
+      <h3>Warnings <span id="warningCount" class="badge"></span></h3>
+      <ul id="warnings" class="warnings"><li class="muted">No warnings.</li></ul>
+    </section>
+
+    <section class="group compact">
+      <h3>Model</h3>
+      <dl class="kv">
+        <dt>Name</dt><dd id="modelName">—</dd>
+        <dt>Format</dt><dd id="modelFormat">—</dd>
+        <dt>Size</dt><dd id="modelSize">—</dd>
+        <dt>Paths</dt><dd id="modelPaths">—</dd>
+      </dl>
+    </section>
+  </aside>
+</main>
+
+<footer class="footer">
+  <span>Layer · local-only studio · token protected · Rust standard library only</span>
+  <span id="serverInfo" class="mono"></span>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="busy" class="busy" hidden><div class="spinner"></div><span id="busyText">working…</span></div>
+
+<script src="/viewer.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
