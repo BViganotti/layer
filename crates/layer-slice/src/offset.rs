@@ -264,12 +264,17 @@ fn filter_collapsed_erosion(
     }
     let grid = EdgeGrid::new(&edges, distance.max(0.05));
     let slack = distance * 0.02 + 1e-4;
+    let polys: Vec<Vec<Vec2>> = original.iter().map(|c| c.points.clone()).collect();
     result.contours.retain(|c| {
-        c.points
-            .iter()
-            .map(|&p| grid.distance(p))
-            .fold(f64::INFINITY, f64::min)
-            >= distance - slack
+        c.points.iter().all(|&p| {
+            // A valid erosion boundary lies inside the original material (or
+            // on its boundary within numerical tolerance).
+            let inside = layer_geom::poly::point_in_region(p, &polys)
+                || grid.distance(p) <= 1e-3;
+            inside
+                && grid.distance(p) >= distance - slack
+                && p.is_finite()
+        })
     });
     // Re-nest after removals.
     if result.contours.is_empty() {
