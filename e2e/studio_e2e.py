@@ -89,6 +89,7 @@ def main() -> int:
             page.wait_for_selector("#demo", timeout=15000)
             assert "Layer" in page.title()
             assert page.locator("#printer option").count() >= 5
+            assert page.locator("#material option").count() == 3
             # Demo: load + slice. The status text and stats must update.
             print("demo: loading", flush=True)
             page.click("#demo")
