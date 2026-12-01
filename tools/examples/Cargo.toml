@@ -1,0 +1,18 @@
+[package]
+name = "layer-examples"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish = false
+description = "Regenerate the Layer example meshes and G-code"
+
+[dependencies]
+layer-mesh.workspace = true
+layer-engine.workspace = true
+layer-gcode.workspace = true
+
+[[bin]]
+name = "layer-examples"
+path = "src/main.rs"

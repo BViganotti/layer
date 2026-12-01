@@ -39,6 +39,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "layer-examples"
+version = "0.1.0"
+dependencies = [
+ "layer-engine",
+ "layer-gcode",
+ "layer-mesh",
+]
+
+[[package]]
 name = "layer-fill"
 version = "0.1.0"
 dependencies = [
