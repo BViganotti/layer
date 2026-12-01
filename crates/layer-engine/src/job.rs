@@ -208,8 +208,27 @@ fn push_warning(list: &mut Vec<String>, msg: String) {
 }
 
 /// Run the whole pipeline on a mesh.
-pub fn run_job(mut mesh: Mesh, settings: SliceSettings) -> Result<SliceJob, JobError> {
+pub fn run_job(mesh: Mesh, settings: SliceSettings) -> Result<SliceJob, JobError> {
+    run_job_inner(mesh, settings, |_, _| {})
+}
+
+/// Run the pipeline with a progress callback. Progress is 0..=100 with a short
+/// human readable stage name; it is advisory and never affects the output.
+pub fn run_job_with_progress<F: FnMut(u8, &str)>(
+    mesh: Mesh,
+    settings: SliceSettings,
+    progress: F,
+) -> Result<SliceJob, JobError> {
+    run_job_inner(mesh, settings, progress)
+}
+
+fn run_job_inner<F: FnMut(u8, &str)>(
+    mut mesh: Mesh,
+    settings: SliceSettings,
+    mut progress: F,
+) -> Result<SliceJob, JobError> {
     let start = Instant::now();
+    progress(1, "validating settings");
     settings
         .validate()
         .map_err(JobError::InvalidSettings)?;
@@ -225,6 +244,7 @@ pub fn run_job(mut mesh: Mesh, settings: SliceSettings) -> Result<SliceJob, JobE
     if mesh.triangles.is_empty() {
         return Err(JobError::EmptyMesh);
     }
+    progress(10, "mesh repaired");
     let mut warnings = Vec::new();
     for w in &repair_report.warnings {
         push_warning(&mut warnings, w.clone());
@@ -282,6 +302,7 @@ pub fn run_job(mut mesh: Mesh, settings: SliceSettings) -> Result<SliceJob, JobE
         min_contour_area: 1e-6,
     };
     let model = slice_mesh(&mesh, slice_params)?;
+    progress(30, "mesh sliced");
     if model.layers.is_empty() {
         return Err(JobError::Slice(SliceError::NoLayers));
     }
@@ -529,6 +550,8 @@ pub fn run_job(mut mesh: Mesh, settings: SliceSettings) -> Result<SliceJob, JobE
             }
         }
 
+        let pct = 35 + ((50.0 * index as f64 / n_layers.max(1) as f64) as u8).min(50);
+        progress(pct, "generating toolpaths");
         job_layers.push(JobLayer {
             index,
             z: layer.z_top,
@@ -544,6 +567,7 @@ pub fn run_job(mut mesh: Mesh, settings: SliceSettings) -> Result<SliceJob, JobE
         });
     }
     let fill_ms = fill_start.elapsed().as_millis() as u64;
+    progress(85, "toolpaths complete");
 
     let gcode_start = Instant::now();
     let mut gcode_settings = GcodeSettings::new(settings.printer);
@@ -565,6 +589,7 @@ pub fn run_job(mut mesh: Mesh, settings: SliceSettings) -> Result<SliceJob, JobE
         .collect();
     let written = write_gcode(&layer_paths, &gcode_settings);
     let gcode_ms = gcode_start.elapsed().as_millis() as u64;
+    progress(92, "G-code written");
     for _ in 0..written.stats.out_of_bounds.min(1) {
         push_warning(
             &mut warnings,
@@ -705,6 +730,7 @@ pub fn run_job(mut mesh: Mesh, settings: SliceSettings) -> Result<SliceJob, JobE
         repair: repair_report,
     };
     let total_ms = start.elapsed().as_millis() as u64;
+    progress(100, "print simulated");
     Ok(SliceJob {
         settings,
         mesh,
