@@ -255,3 +255,34 @@ fn gcode_parser_simulation_agrees_with_writer() {
     assert_eq!(sim.out_of_bounds, 0);
     assert!(sim.within_bounds(s.printer));
 }
+
+#[test]
+fn rotation_and_scale_change_the_printed_orientation_but_conserve_volume() {
+    let mut s = SliceSettings::default();
+    s.layer_height = 0.4;
+    s.first_layer_height = 0.4;
+    s.wall_count = 1;
+    s.infill_density = 0.2;
+    s.skirt_loops = 0;
+    let plain = run_job(Mesh::cube(20.0), s).unwrap();
+    s.rotation_z_deg = 45.0;
+    s.scale_percent = 50.0;
+    let transformed = run_job(Mesh::cube(20.0), s).unwrap();
+    let expected = plain.analysis.mesh_volume / 8.0;
+    assert!(
+        (transformed.analysis.mesh_volume - expected).abs() / expected < 1e-6,
+        "{} vs {}",
+        transformed.analysis.mesh_volume,
+        expected
+    );
+    assert!(transformed.analysis.volume_error_pct < 0.1);
+    assert_eq!(transformed.analysis.out_of_bounds, 0);
+    let size = transformed.mesh_stats.bounds.size();
+    let diagonal = 20.0 * std::f64::consts::SQRT_2 * 0.5;
+    assert!((size.x - diagonal).abs() < 1e-5, "{size:?}");
+    assert!((size.y - diagonal).abs() < 1e-5, "{size:?}");
+    assert!((size.z - 10.0).abs() < 1e-5, "{size:?}");
+    let p = parse_gcode(&transformed.gcode).unwrap();
+    assert!(p.extruded_length > 0.0);
+    assert_eq!(transformed.simulation.out_of_bounds, 0);
+}
