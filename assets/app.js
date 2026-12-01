@@ -152,6 +152,10 @@
     s.layerHeight = getNum("layerHeight");
     s.firstLayerHeight = getNum("firstLayerHeight");
     s.lineWidth = getNum("lineWidth");
+    s.rotationXDeg = getNum("rotateX");
+    s.rotationYDeg = getNum("rotateY");
+    s.rotationZDeg = getNum("rotateZ");
+    s.scalePercent = getNum("scale");
     s.wallCount = Math.round(getNum("walls"));
     s.topLayers = Math.round(getNum("topLayers"));
     s.bottomLayers = Math.round(getNum("bottomLayers"));
@@ -182,6 +186,10 @@
     setv("layerHeight", s.layerHeight);
     setv("firstLayerHeight", s.firstLayerHeight);
     setv("lineWidth", s.lineWidth);
+    setv("rotateX", s.rotationXDeg);
+    setv("rotateY", s.rotationYDeg);
+    setv("rotateZ", s.rotationZDeg);
+    setv("scale", s.scalePercent);
     setv("walls", s.wallCount);
     setv("topLayers", s.topLayers);
     setv("bottomLayers", s.bottomLayers);
