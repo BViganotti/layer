@@ -2149,6 +2149,191 @@ mod http_tests {
     }
 
     #[test]
+    fn api_edge_cases_and_auth_sources() {
+        let handle = start(StudioConfig {
+            port: 0,
+            token: Some("edge-token".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        let client = Client {
+            addr: handle.addr,
+            token: handle.token.clone(),
+        };
+        // Query-token auth works for API calls.
+        let (code, _, body) = request(
+            &client,
+            "GET",
+            "/api/status?token=edge-token",
+            b"",
+            false,
+            false,
+            "",
+        );
+        assert_eq!(code, 200);
+        assert!(String::from_utf8_lossy(&body).contains("\"idle\""));
+        // Wrong token.
+        let raw = format!(
+            "GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Layer-Token: wrong\r\n\r\n",
+            client.addr.port()
+        );
+        let (code, _, _) = send_raw(&client, raw.as_bytes());
+        assert_eq!(code, 401);
+        // HEAD has headers but no body.
+        let (code, headers, body) = request(&client, "HEAD", "/api/status", b"", true, false, "");
+        assert_eq!(code, 200);
+        assert!(body.is_empty());
+        assert!(headers
+            .iter()
+            .any(|(k, v)| k == "content-length" && v.parse::<usize>().unwrap() > 0));
+        // Malformed settings JSON.
+        let (code, _, _) = request(
+            &client,
+            "POST",
+            "/api/settings",
+            b"{\"layerHeight\":",
+            true,
+            false,
+            "Content-Type: application/json\r\n",
+        );
+        assert_eq!(code, 400);
+        // Unknown-but-valid settings fields are ignored.
+        let (code, _, body) = request(
+            &client,
+            "POST",
+            "/api/settings",
+            br#"{"unknownField": 42, "layerHeight": 0.35}"#,
+            true,
+            false,
+            "Content-Type: application/json\r\n",
+        );
+        assert_eq!(code, 200, "{}", String::from_utf8_lossy(&body));
+        let v = json_body(&body);
+        assert_eq!(
+            v.get("settings")
+                .and_then(|s| s.get("layerHeight"))
+                .and_then(|v| v.as_f64()),
+            Some(0.35)
+        );
+        // Changing the printer resets profile defaults first.
+        let (code, _, body) = request(
+            &client,
+            "POST",
+            "/api/settings",
+            br#"{"printerId":"voron-0.2","layerHeight":0.3}"#,
+            true,
+            false,
+            "Content-Type: application/json\r\n",
+        );
+        assert_eq!(code, 200);
+        let v = json_body(&body);
+        let s = v.get("settings").unwrap();
+        assert_eq!(s.get("printerId").and_then(|v| v.as_str()), Some("voron-0.2"));
+        assert_eq!(s.get("layerHeight").and_then(|v| v.as_f64()), Some(0.3));
+        // Slice before a mesh exists.
+        let (code, _, _) = request(&client, "POST", "/api/slice", b"", true, false, "");
+        assert_eq!(code, 409);
+        // Empty and malformed mesh bodies.
+        let (code, _, _) = request(
+            &client,
+            "POST",
+            "/api/mesh?name=x.stl",
+            b"",
+            true,
+            false,
+            "Content-Type: application/octet-stream\r\n",
+        );
+        assert_eq!(code, 400);
+        let (code, _, _) = request(
+            &client,
+            "POST",
+            "/api/mesh?name=x.stl",
+            b"not a mesh",
+            true,
+            false,
+            "Content-Type: application/octet-stream\r\n",
+        );
+        assert_eq!(code, 400);
+        // Oversized Content-Length is rejected before a body is read.
+        let raw = format!(
+            "POST /api/mesh HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Layer-Token: edge-token\r\nContent-Length: 999999999\r\n\r\n",
+            client.addr.port()
+        );
+        let (code, _, _) = send_raw(&client, raw.as_bytes());
+        assert_eq!(code, 413);
+        // Unknown method.
+        let raw = format!(
+            "PUT /api/status HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Layer-Token: edge-token\r\n\r\n",
+            client.addr.port()
+        );
+        let (code, _, _) = send_raw(&client, raw.as_bytes());
+        assert_eq!(code, 405);
+    }
+
+    #[test]
+    fn sse_streams_job_progress() {
+        let handle = start(StudioConfig {
+            port: 0,
+            token: Some("sse-token".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        let client = Client {
+            addr: handle.addr,
+            token: handle.token.clone(),
+        };
+        let mut stream =
+            TcpStream::connect_timeout(&client.addr, Duration::from_secs(2)).unwrap();
+        let req = format!(
+            "GET /api/events HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Layer-Token: sse-token\r\n\r\n",
+            client.addr.port()
+        );
+        stream.write_all(req.as_bytes()).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(15)))
+            .unwrap();
+        let mut bytes: Vec<u8> = Vec::new();
+        let mut tmp = [0u8; 4096];
+        // Handshake plus the initial status.
+        let n = stream.read(&mut tmp).unwrap_or(0);
+        bytes.extend_from_slice(&tmp[..n]);
+        let start = String::from_utf8_lossy(&bytes);
+        assert!(start.contains("text/event-stream"), "{start}");
+        assert!(start.contains("data:"), "{start}");
+        // Trigger the demo and wait for a progress/status event.
+        let (code, _, _) = request(
+            &client,
+            "POST",
+            "/api/demo?which=knob",
+            b"",
+            true,
+            false,
+            "",
+        );
+        assert_eq!(code, 200);
+        let deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            let n = stream.read(&mut tmp).unwrap_or(0);
+            if n > 0 {
+                bytes.extend_from_slice(&tmp[..n]);
+                if bytes.len() > 256 * 1024 {
+                    bytes.drain(..128 * 1024);
+                }
+                let text = String::from_utf8_lossy(&bytes);
+                if text.contains("\"status\":\"slicing\"")
+                    || text.contains("\"status\":\"ready\"")
+                {
+                    break;
+                }
+            }
+            if Instant::now() > deadline {
+                panic!("no status event; got: {}", String::from_utf8_lossy(&bytes));
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    #[test]
     fn demo_starts_and_finishes() {
         let handle = start(StudioConfig {
             port: 0,
