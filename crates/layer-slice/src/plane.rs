@@ -86,9 +86,9 @@ pub struct Layer {
 }
 
 impl Layer {
-    /// Material area of the cross-section in mm^2.
+    /// Material area of the cross-section in mm^2. Holes subtract.
     pub fn area(&self) -> f64 {
-        self.contours.iter().map(|c| c.area).sum()
+        self.contours.iter().map(|c| c.signed_area()).sum()
     }
 
     pub fn has_geometry(&self) -> bool {
@@ -503,6 +503,35 @@ mod tests {
             plan_layers(0.0, 10.0, 0.2, 0.2, 3),
             Err(SliceError::TooManyLayers(3))
         );
+    }
+
+    #[test]
+    fn layer_area_subtracts_holes() {
+        let loops = vec![
+            vec![
+                Vec2::new(0.0, 0.0),
+                Vec2::new(20.0, 0.0),
+                Vec2::new(20.0, 20.0),
+                Vec2::new(0.0, 20.0),
+            ],
+            vec![
+                Vec2::new(5.0, 5.0),
+                Vec2::new(15.0, 5.0),
+                Vec2::new(15.0, 15.0),
+                Vec2::new(5.0, 15.0),
+            ],
+        ];
+        let contours = crate::contour::make_contours(&loops, 1e-9);
+        let layer = Layer {
+            index: 0,
+            z: 0.1,
+            z_bottom: 0.0,
+            z_top: 0.2,
+            contours,
+        };
+        assert!((layer.area() - 300.0).abs() < 1e-9);
+        assert!(layer.contains_point(Vec2::new(2.0, 10.0)));
+        assert!(!layer.contains_point(Vec2::new(10.0, 10.0)));
     }
 
     #[test]
