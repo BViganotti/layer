@@ -677,8 +677,11 @@ fn handle_connection(
     max_body: usize,
 ) -> io::Result<()> {
     let mut stream = stream;
+    // On BSD/macOS an accepted socket can inherit the listener's non-blocking
+    // flag; force blocking I/O so large G-code responses are written in full.
+    let _ = stream.set_nonblocking(false);
     stream.set_read_timeout(Some(Duration::from_secs(8))).ok();
-    stream.set_write_timeout(Some(Duration::from_secs(8))).ok();
+    stream.set_write_timeout(Some(Duration::from_secs(60))).ok();
     stream.set_nodelay(true).ok();
     let mut reader = BufReader::new(match stream.try_clone() {
         Ok(s) => s,
@@ -1000,7 +1003,7 @@ fn route(stream: &mut TcpStream, req: &Request, state: &Arc<Mutex<AppState>>, bu
                     "attachment; filename=layer-print.gcode".into(),
                 ));
             }
-            let _ = write_response(
+            if let Err(e) = write_response(
                 stream,
                 200,
                 "OK",
@@ -1008,7 +1011,9 @@ fn route(stream: &mut TcpStream, req: &Request, state: &Arc<Mutex<AppState>>, bu
                 job.gcode.as_bytes(),
                 extra,
                 req.head_only,
-            );
+            ) {
+                eprintln!("layer: gcode response error: {e}");
+            }
         }
         _ => {
             let _ = send_error(stream, 404, "unknown endpoint");
@@ -2096,5 +2101,24 @@ mod http_tests {
             a.get("layerCount").and_then(|v| v.as_usize()).unwrap()
                 >= (26.0f64 / 0.3).ceil() as usize - 3
         );
+        // Regression: a G-code body larger than the socket send buffer must be
+        // delivered completely. (Accepted sockets once inherited non-blocking
+        // mode on macOS and truncated at ~327 KB.)
+        let (code, headers, gcode) =
+            request(&client, "GET", "/api/gcode", b"", true, false, "");
+        assert_eq!(code, 200);
+        assert!(
+            gcode.len() > 100_000,
+            "demo G-code only {} bytes",
+            gcode.len()
+        );
+        let expected: usize = headers
+            .iter()
+            .find(|(k, _)| k == "content-length")
+            .and_then(|(_, v)| v.parse().ok())
+            .unwrap();
+        assert_eq!(gcode.len(), expected);
+        let text = String::from_utf8_lossy(&gcode);
+        assert!(text.contains("M84 ; steppers off"), "missing footer");
     }
 }
