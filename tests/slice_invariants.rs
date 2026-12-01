@@ -23,11 +23,7 @@ fn mesh_set() -> Vec<(&'static str, Mesh)> {
         let _ = i;
     }
     for i in 0..20 {
-        let mut m = Mesh::cylinder(
-            rng.range(2.0, 14.0),
-            rng.range(4.0, 30.0),
-            16 + (i % 5) * 4,
-        );
+        let mut m = Mesh::cylinder(rng.range(2.0, 14.0), rng.range(4.0, 30.0), 16 + (i % 5) * 4);
         m.rotate_z(rng.range(0.0, std::f64::consts::TAU));
         out.push(("cylinder", m));
     }
@@ -83,8 +79,8 @@ fn one_hundred_meshes_slice_closed_and_clean() {
     let mut volume_error_sum = 0.0;
     for (kind, mesh) in &meshes {
         assert!(mesh.is_watertight(), "{kind} fixture is not watertight");
-        let model = slice_uniform(mesh, 0.25)
-            .unwrap_or_else(|e| panic!("{kind}: slice failed: {e}"));
+        let model =
+            slice_uniform(mesh, 0.25).unwrap_or_else(|e| panic!("{kind}: slice failed: {e}"));
         assert!(model.layer_count() > 0, "{kind}: no layers");
         assert_eq!(model.open_chains, 0, "{kind}: open chains");
         total_layers += model.layer_count();
@@ -148,7 +144,11 @@ fn one_hundred_meshes_slice_closed_and_clean() {
         }
         // Determinism.
         let again = slice_uniform(mesh, 0.25).unwrap();
-        assert_eq!(slice_hash(&model), slice_hash(&again), "{kind}: not deterministic");
+        assert_eq!(
+            slice_hash(&model),
+            slice_hash(&again),
+            "{kind}: not deterministic"
+        );
     }
     assert!(total_layers > 1000, "only {total_layers} layers");
     assert!(volume_error_sum / 100.0 < 1.5, "mean error too high");

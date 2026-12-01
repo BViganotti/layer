@@ -122,7 +122,8 @@ impl Mesh {
 
     /// Map every undirected edge to its use count and direction balance.
     pub fn edge_uses(&self) -> HashMap<(u32, u32), EdgeUse> {
-        let mut map: HashMap<(u32, u32), EdgeUse> = HashMap::with_capacity(self.triangles.len() * 3);
+        let mut map: HashMap<(u32, u32), EdgeUse> =
+            HashMap::with_capacity(self.triangles.len() * 3);
         for t in &self.triangles {
             for i in 0..3 {
                 let a = t[i];
@@ -390,12 +391,18 @@ impl Mesh {
             Vec3::new(min.x, max.y, max.z),
         ];
         let t = vec![
-            [0, 2, 1], [0, 3, 2], // bottom (normal -z)
-            [4, 5, 6], [4, 6, 7], // top
-            [0, 1, 5], [0, 5, 4], // front (y min)
-            [1, 2, 6], [1, 6, 5], // right
-            [2, 3, 7], [2, 7, 6], // back
-            [3, 0, 4], [3, 4, 7], // left
+            [0, 2, 1],
+            [0, 3, 2], // bottom (normal -z)
+            [4, 5, 6],
+            [4, 6, 7], // top
+            [0, 1, 5],
+            [0, 5, 4], // front (y min)
+            [1, 2, 6],
+            [1, 6, 5], // right
+            [2, 3, 7],
+            [2, 7, 6], // back
+            [3, 0, 4],
+            [3, 4, 7], // left
         ];
         Mesh::new(v, t)
     }
@@ -539,7 +546,11 @@ impl Mesh {
             Vec3::new(0.0, 0.0, 0.0),
             Vec3::new(s, 0.0, 0.0),
             Vec3::new(s * 0.5, s * 0.866_025_403_784_438_6, 0.0),
-            Vec3::new(s * 0.5, s * 0.288_675_134_594_812_9, s * 0.816_496_580_928_374_8),
+            Vec3::new(
+                s * 0.5,
+                s * 0.288_675_134_594_812_9,
+                s * 0.816_496_580_928_374_8,
+            ),
         ];
         let t = vec![[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]];
         Mesh::new(v, t)
@@ -708,7 +719,9 @@ pub fn boundary_loops(mesh: &Mesh) -> Vec<Vec<u32>> {
             let mut next = None;
             if let Some(cands) = out_index.get(&cur) {
                 for &b in cands {
-                    if let Ok(pos) = starts.binary_search_by_key(&(cur, b), |&e| (edges[e].0, edges[e].1)) {
+                    if let Ok(pos) =
+                        starts.binary_search_by_key(&(cur, b), |&e| (edges[e].0, edges[e].1))
+                    {
                         let e = starts[pos];
                         if !used[e] {
                             next = Some((e, b));
@@ -860,9 +873,18 @@ mod tests {
     #[test]
     fn axis_rotations_preserve_volume() {
         for (name, mut m) in [
-            ("x", Mesh::box_mesh(Vec3::new(0.0, 0.0, 0.0), Vec3::new(20.0, 4.0, 8.0))),
-            ("y", Mesh::box_mesh(Vec3::new(0.0, 0.0, 0.0), Vec3::new(20.0, 4.0, 8.0))),
-            ("z", Mesh::box_mesh(Vec3::new(0.0, 0.0, 0.0), Vec3::new(20.0, 4.0, 8.0))),
+            (
+                "x",
+                Mesh::box_mesh(Vec3::new(0.0, 0.0, 0.0), Vec3::new(20.0, 4.0, 8.0)),
+            ),
+            (
+                "y",
+                Mesh::box_mesh(Vec3::new(0.0, 0.0, 0.0), Vec3::new(20.0, 4.0, 8.0)),
+            ),
+            (
+                "z",
+                Mesh::box_mesh(Vec3::new(0.0, 0.0, 0.0), Vec3::new(20.0, 4.0, 8.0)),
+            ),
         ] {
             let v = m.volume();
             match name {

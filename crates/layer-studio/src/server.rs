@@ -62,7 +62,11 @@ pub struct StudioHandle {
 
 impl StudioHandle {
     pub fn url(&self) -> String {
-        format!("http://127.0.0.1:{}/?token={}", self.addr.port(), self.token)
+        format!(
+            "http://127.0.0.1:{}/?token={}",
+            self.addr.port(),
+            self.token
+        )
     }
 
     pub fn base_url(&self) -> String {
@@ -122,10 +126,14 @@ pub fn start(config: StudioConfig) -> io::Result<StudioHandle> {
                         let bus = tbus.clone();
                         let shutdown = tshutdown.clone();
                         let active2 = active.clone();
-                        let _ = thread::Builder::new().name("layer-conn".into()).spawn(move || {
-                            let _ = handle_connection(stream, &token, state, bus, shutdown, max_body);
-                            active2.fetch_sub(1, Ordering::SeqCst);
-                        });
+                        let _ = thread::Builder::new()
+                            .name("layer-conn".into())
+                            .spawn(move || {
+                                let _ = handle_connection(
+                                    stream, &token, state, bus, shutdown, max_body,
+                                );
+                                active2.fetch_sub(1, Ordering::SeqCst);
+                            });
                     }
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
                         thread::sleep(Duration::from_millis(8));
@@ -365,13 +373,16 @@ fn read_line_bounded<R: BufRead>(r: &mut R, limit: usize) -> Result<String, Http
         }
     }
     if out.len() > limit {
-        return Err(HttpError::new(431, "Request Header Fields Too Large", "header too long"));
+        return Err(HttpError::new(
+            431,
+            "Request Header Fields Too Large",
+            "header too long",
+        ));
     }
     while out.last() == Some(&b'\n') || out.last() == Some(&b'\r') {
         out.pop();
     }
-    String::from_utf8(out)
-        .map_err(|_| HttpError::new(400, "Bad Request", "request is not UTF-8"))
+    String::from_utf8(out).map_err(|_| HttpError::new(400, "Bad Request", "request is not UTF-8"))
 }
 
 fn parse_request(reader: &mut BufReader<TcpStream>, max_body: usize) -> Result<Request, HttpError> {
@@ -385,7 +396,11 @@ fn parse_request(reader: &mut BufReader<TcpStream>, max_body: usize) -> Result<R
     }
     let method = parts[0].to_ascii_uppercase();
     if !matches!(method.as_str(), "GET" | "HEAD" | "POST") {
-        return Err(HttpError::new(405, "Method Not Allowed", "method not allowed"));
+        return Err(HttpError::new(
+            405,
+            "Method Not Allowed",
+            "method not allowed",
+        ));
     }
     let target = parts[1];
     if target.len() > MAX_REQUEST_LINE || !parts[2].starts_with("HTTP/1.") {
@@ -401,7 +416,11 @@ fn parse_request(reader: &mut BufReader<TcpStream>, max_body: usize) -> Result<R
             break;
         }
         if headers.len() >= MAX_HEADERS {
-            return Err(HttpError::new(431, "Request Header Fields Too Large", "too many headers"));
+            return Err(HttpError::new(
+                431,
+                "Request Header Fields Too Large",
+                "too many headers",
+            ));
         }
         let (name, value) = h
             .split_once(':')
@@ -419,7 +438,11 @@ fn parse_request(reader: &mut BufReader<TcpStream>, max_body: usize) -> Result<R
         }
         if name == "content-length" {
             if length_seen {
-                return Err(HttpError::new(400, "Bad Request", "duplicate Content-Length"));
+                return Err(HttpError::new(
+                    400,
+                    "Bad Request",
+                    "duplicate Content-Length",
+                ));
             }
             length_seen = true;
         }
@@ -451,9 +474,7 @@ fn parse_request(reader: &mut BufReader<TcpStream>, max_body: usize) -> Result<R
     if method == "POST" && body_len > 0 {
         if let Some(expect) = headers.iter().find(|(k, _)| k == "expect") {
             if expect.1.eq_ignore_ascii_case("100-continue") {
-                let _ = reader
-                    .get_mut()
-                    .write_all(b"HTTP/1.1 100 Continue\r\n\r\n");
+                let _ = reader.get_mut().write_all(b"HTTP/1.1 100 Continue\r\n\r\n");
             }
         }
     }
@@ -482,7 +503,11 @@ fn parse_request(reader: &mut BufReader<TcpStream>, max_body: usize) -> Result<R
 
 fn parse_target(target: &str) -> Result<(String, Vec<(String, String)>), HttpError> {
     if !target.starts_with('/') {
-        return Err(HttpError::new(400, "Bad Request", "target must be an absolute path"));
+        return Err(HttpError::new(
+            400,
+            "Bad Request",
+            "target must be an absolute path",
+        ));
     }
     let (path, q) = match target.split_once('?') {
         Some((p, q)) => (p, q),
@@ -502,7 +527,11 @@ fn parse_target(target: &str) -> Result<(String, Vec<(String, String)>), HttpErr
             }
             let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
             if query.len() >= 32 {
-                return Err(HttpError::new(400, "Bad Request", "too many query parameters"));
+                return Err(HttpError::new(
+                    400,
+                    "Bad Request",
+                    "too many query parameters",
+                ));
             }
             query.push((percent_decode(k)?, percent_decode(v)?));
         }
@@ -520,8 +549,10 @@ fn percent_decode(s: &str) -> Result<String, HttpError> {
                 if i + 2 >= bytes.len() {
                     return Err(HttpError::new(400, "Bad Request", "invalid escape"));
                 }
-                let hi = hex(bytes[i + 1]).ok_or_else(|| HttpError::new(400, "Bad Request", "invalid escape"))?;
-                let lo = hex(bytes[i + 2]).ok_or_else(|| HttpError::new(400, "Bad Request", "invalid escape"))?;
+                let hi = hex(bytes[i + 1])
+                    .ok_or_else(|| HttpError::new(400, "Bad Request", "invalid escape"))?;
+                let lo = hex(bytes[i + 2])
+                    .ok_or_else(|| HttpError::new(400, "Bad Request", "invalid escape"))?;
                 out.push(hi * 16 + lo);
                 i += 3;
             }
@@ -659,13 +690,20 @@ fn host_allowed(req: &Request) -> bool {
 }
 
 fn token_ok(req: &Request, token: &str) -> bool {
-    req.header("x-layer-token").map(|v| v == token).unwrap_or(false)
-        || req.cookie("layer_token").map(|v| v == token).unwrap_or(false)
+    req.header("x-layer-token")
+        .map(|v| v == token)
+        .unwrap_or(false)
+        || req
+            .cookie("layer_token")
+            .map(|v| v == token)
+            .unwrap_or(false)
         || req.query_get("token").map(|v| v == token).unwrap_or(false)
 }
 
 fn cookie_ok(req: &Request, token: &str) -> bool {
-    req.cookie("layer_token").map(|v| v == token).unwrap_or(false)
+    req.cookie("layer_token")
+        .map(|v| v == token)
+        .unwrap_or(false)
 }
 
 fn handle_connection(
@@ -828,7 +866,11 @@ fn route(stream: &mut TcpStream, req: &Request, state: &Arc<Mutex<AppState>>, bu
             match load_mesh_named(&name, &req.body, limits) {
                 Ok((mesh, format)) => {
                     let info = Arc::new(MeshInfo::new(
-                        if name.is_empty() { "upload".into() } else { name },
+                        if name.is_empty() {
+                            "upload".into()
+                        } else {
+                            name
+                        },
                         format,
                         req.body.len(),
                         mesh,
@@ -873,19 +915,17 @@ fn route(stream: &mut TcpStream, req: &Request, state: &Arc<Mutex<AppState>>, bu
             let _ = send_json(stream, 200, &v, false);
         }
         ("POST", "/api/demo") => {
-            let which = req.query_get("which").unwrap_or("bracket").to_ascii_lowercase();
+            let which = req
+                .query_get("which")
+                .unwrap_or("bracket")
+                .to_ascii_lowercase();
             let mesh = match which.as_str() {
                 "knob" => demo_knob(16.0, 26.0),
                 "stack" => calibration_stack(),
                 _ => demo_bracket(30.0, 20.0, 30.0, 8.0),
             };
             let format = MeshFormat::StlBinary;
-            let info = Arc::new(MeshInfo::new(
-                format!("demo-{which}"),
-                format,
-                0,
-                mesh,
-            ));
+            let info = Arc::new(MeshInfo::new(format!("demo-{which}"), format, 0, mesh));
             let mut settings = {
                 let g = lock(state);
                 if g.status == Status::Slicing {
@@ -1103,35 +1143,37 @@ fn start_job(
     broadcast_status(state, bus);
     let state2 = state.clone();
     let bus2 = bus.clone();
-    let _ = thread::Builder::new().name("layer-job".into()).spawn(move || {
-        let progress_state = state2.clone();
-        let progress_bus = bus2.clone();
-        let result = run_job_with_progress(mesh, settings, move |pct, msg| {
-            {
-                let mut g = lock(&progress_state);
-                g.progress = pct.min(100);
-                g.message = msg.to_string();
+    let _ = thread::Builder::new()
+        .name("layer-job".into())
+        .spawn(move || {
+            let progress_state = state2.clone();
+            let progress_bus = bus2.clone();
+            let result = run_job_with_progress(mesh, settings, move |pct, msg| {
+                {
+                    let mut g = lock(&progress_state);
+                    g.progress = pct.min(100);
+                    g.message = msg.to_string();
+                }
+                broadcast_status(&progress_state, &progress_bus);
+            });
+            let mut g = lock(&state2);
+            match result {
+                Ok(job) => {
+                    g.job = Some(Arc::new(job));
+                    g.status = Status::Ready;
+                    g.progress = 100;
+                    g.message = "ready".into();
+                    g.error = None;
+                }
+                Err(e) => {
+                    g.status = Status::Error;
+                    g.error = Some(e.to_string());
+                    g.message = e.to_string();
+                }
             }
-            broadcast_status(&progress_state, &progress_bus);
+            drop(g);
+            broadcast_status(&state2, &bus2);
         });
-        let mut g = lock(&state2);
-        match result {
-            Ok(job) => {
-                g.job = Some(Arc::new(job));
-                g.status = Status::Ready;
-                g.progress = 100;
-                g.message = "ready".into();
-                g.error = None;
-            }
-            Err(e) => {
-                g.status = Status::Error;
-                g.error = Some(e.to_string());
-                g.message = e.to_string();
-            }
-        }
-        drop(g);
-        broadcast_status(&state2, &bus2);
-    });
 }
 
 fn broadcast_status(state: &Arc<Mutex<AppState>>, bus: &Arc<EventBus>) {
@@ -1215,12 +1257,7 @@ fn write_chunk(stream: &mut TcpStream, data: &str) -> io::Result<()> {
 // ---------------------------------------------------------------------------
 
 fn object(pairs: Vec<(&str, Value)>) -> Value {
-    Value::Object(
-        pairs
-            .into_iter()
-            .map(|(k, v)| (k.to_string(), v))
-            .collect(),
-    )
+    Value::Object(pairs.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
 }
 
 fn strings(v: &[String]) -> Value {
@@ -1356,7 +1393,10 @@ fn status_value(g: &AppState) -> Value {
             ("layers", Value::from(j.layers.len())),
             ("timeS", Value::from(j.analysis.estimated_time_s)),
             ("filamentG", Value::from(j.analysis.filament_mass_g)),
-            ("gcodeHash", Value::from(format!("{:016x}", j.analysis.gcode_hash))),
+            (
+                "gcodeHash",
+                Value::from(format!("{:016x}", j.analysis.gcode_hash)),
+            ),
         ])
     });
     object(vec![
@@ -1374,7 +1414,10 @@ fn status_value(g: &AppState) -> Value {
         ("hasJob", Value::from(g.job.is_some())),
         (
             "mesh",
-            g.mesh.as_ref().map(|m| mesh_summary(m)).unwrap_or(Value::Null),
+            g.mesh
+                .as_ref()
+                .map(|m| mesh_summary(m))
+                .unwrap_or(Value::Null),
         ),
         ("settings", settings_value(&g.settings)),
         ("job", job.unwrap_or(Value::Null)),
@@ -1625,9 +1668,7 @@ fn merge_settings(current: &SliceSettings, v: &Value) -> Result<SliceSettings, S
     let Value::Object(obj) = v else {
         return Err("settings must be a JSON object".into());
     };
-    let find = |key: &str| -> Option<&Value> {
-        obj.iter().find(|(k, _)| k == key).map(|(_, v)| v)
-    };
+    let find = |key: &str| -> Option<&Value> { obj.iter().find(|(k, _)| k == key).map(|(_, v)| v) };
     let mut s = *current;
     if let Some(pid) = find("printerId") {
         let id = pid.as_str().ok_or("printerId must be a string")?;
@@ -1639,9 +1680,7 @@ fn merge_settings(current: &SliceSettings, v: &Value) -> Result<SliceSettings, S
     macro_rules! num {
         ($json:literal, $field:ident) => {
             if let Some(v) = find($json) {
-                s.$field = v
-                    .as_f64()
-                    .ok_or(concat!($json, " must be a number"))?;
+                s.$field = v.as_f64().ok_or(concat!($json, " must be a number"))?;
             }
         };
     }
@@ -1657,9 +1696,7 @@ fn merge_settings(current: &SliceSettings, v: &Value) -> Result<SliceSettings, S
     macro_rules! boolean {
         ($json:literal, $field:ident) => {
             if let Some(v) = find($json) {
-                s.$field = v
-                    .as_bool()
-                    .ok_or(concat!($json, " must be a boolean"))?;
+                s.$field = v.as_bool().ok_or(concat!($json, " must be a boolean"))?;
             }
         };
     }
@@ -1767,7 +1804,10 @@ mod tests {
         assert!(v.get("printerId").is_some());
         assert!(v.get("rotationZDeg").is_some());
         assert_eq!(v.get("scalePercent").and_then(|v| v.as_f64()), Some(100.0));
-        assert_eq!(v.get("optimizeTravel").and_then(|v| v.as_bool()), Some(true));
+        assert_eq!(
+            v.get("optimizeTravel").and_then(|v| v.as_bool()),
+            Some(true)
+        );
     }
 
     #[test]
@@ -1830,10 +1870,12 @@ mod tests {
             g.status = Status::Ready;
             g
         });
-        assert_eq!(status_json.get("status").and_then(|v| v.as_str()), Some("ready"));
+        assert_eq!(
+            status_json.get("status").and_then(|v| v.as_str()),
+            Some("ready")
+        );
     }
 }
-
 
 #[cfg(test)]
 mod http_tests {
@@ -1963,23 +2005,16 @@ mod http_tests {
         let (code, _, _) = request(&client, "GET", "/", b"", false, false, "");
         assert_eq!(code, 401);
         // Token navigation sets the cookie and redirects.
-        let (code, headers, _) = request(
-            &client,
-            "GET",
-            "/?token=test-token",
-            b"",
-            false,
-            false,
-            "",
-        );
+        let (code, headers, _) =
+            request(&client, "GET", "/?token=test-token", b"", false, false, "");
         assert_eq!(code, 303);
-        assert!(headers.iter().any(|(k, v)| k == "set-cookie" && v.contains("layer_token")));
+        assert!(headers
+            .iter()
+            .any(|(k, v)| k == "set-cookie" && v.contains("layer_token")));
         // Cookie-authenticated assets.
         let (code, headers, body) = request(&client, "GET", "/", b"", false, true, "");
         assert_eq!(code, 200);
-        assert!(headers
-            .iter()
-            .any(|(k, _)| k == "content-security-policy"));
+        assert!(headers.iter().any(|(k, _)| k == "content-security-policy"));
         assert!(String::from_utf8_lossy(&body).contains("Layer"));
         let (code, _, js) = request(&client, "GET", "/app.js", b"", false, true, "");
         assert_eq!(code, 200);
@@ -1999,7 +2034,9 @@ mod http_tests {
         assert_eq!(code, 200);
         let v = json_body(&body);
         assert_eq!(
-            v.get("printers").and_then(|v| v.as_array()).map(|a| a.len()),
+            v.get("printers")
+                .and_then(|v| v.as_array())
+                .map(|a| a.len()),
             Some(5)
         );
         // Upload a cube.
@@ -2075,16 +2112,23 @@ mod http_tests {
         let v = json_body(&body);
         let count = v.get("count").and_then(|v| v.as_usize()).unwrap();
         assert!(count > 10);
-        let (code, _, body) =
-            request(&client, "GET", "/api/layer?i=1", b"", true, false, "");
+        let (code, _, body) = request(&client, "GET", "/api/layer?i=1", b"", true, false, "");
         assert_eq!(code, 200);
         let v = json_body(&body);
-        assert!(!v.get("paths").and_then(|v| v.as_array()).unwrap().is_empty());
+        assert!(!v
+            .get("paths")
+            .and_then(|v| v.as_array())
+            .unwrap()
+            .is_empty());
         // Mesh preview.
         let (code, _, body) = request(&client, "GET", "/api/mesh", b"", true, false, "");
         assert_eq!(code, 200);
         let v = json_body(&body);
-        assert!(!v.get("vertices").and_then(|v| v.as_array()).unwrap().is_empty());
+        assert!(!v
+            .get("vertices")
+            .and_then(|v| v.as_array())
+            .unwrap()
+            .is_empty());
         // G-code.
         let (code, headers, body) = request(&client, "GET", "/api/gcode", b"", true, false, "");
         assert_eq!(code, 200);
@@ -2096,15 +2140,21 @@ mod http_tests {
         assert!(text.contains("M84"));
         assert!(text.contains(";TYPE:PERIMETER"));
         // Download header.
-        let (code, headers, _) =
-            request(&client, "GET", "/api/gcode?download=1", b"", true, false, "");
+        let (code, headers, _) = request(
+            &client,
+            "GET",
+            "/api/gcode?download=1",
+            b"",
+            true,
+            false,
+            "",
+        );
         assert_eq!(code, 200);
         assert!(headers
             .iter()
             .any(|(k, v)| k == "content-disposition" && v.contains("attachment")));
         // Mesh export round-trips.
-        let (code, headers, stl) =
-            request(&client, "GET", "/api/export/stl", b"", true, false, "");
+        let (code, headers, stl) = request(&client, "GET", "/api/export/stl", b"", true, false, "");
         assert_eq!(code, 200);
         assert!(headers
             .iter()
@@ -2114,8 +2164,7 @@ mod http_tests {
         assert_eq!(fmt, layer_mesh::MeshFormat::StlBinary);
         assert!(exported.is_watertight());
         assert!(exported.volume() > 1.0);
-        let (code, headers, obj) =
-            request(&client, "GET", "/api/export/obj", b"", true, false, "");
+        let (code, headers, obj) = request(&client, "GET", "/api/export/obj", b"", true, false, "");
         assert_eq!(code, 200);
         assert!(headers
             .iter()
@@ -2228,7 +2277,10 @@ mod http_tests {
         assert_eq!(code, 200);
         let v = json_body(&body);
         let s = v.get("settings").unwrap();
-        assert_eq!(s.get("printerId").and_then(|v| v.as_str()), Some("voron-0.2"));
+        assert_eq!(
+            s.get("printerId").and_then(|v| v.as_str()),
+            Some("voron-0.2")
+        );
         assert_eq!(s.get("layerHeight").and_then(|v| v.as_f64()), Some(0.3));
         // Slice before a mesh exists.
         let (code, _, _) = request(&client, "POST", "/api/slice", b"", true, false, "");
@@ -2282,8 +2334,7 @@ mod http_tests {
             addr: handle.addr,
             token: handle.token.clone(),
         };
-        let mut stream =
-            TcpStream::connect_timeout(&client.addr, Duration::from_secs(2)).unwrap();
+        let mut stream = TcpStream::connect_timeout(&client.addr, Duration::from_secs(2)).unwrap();
         let req = format!(
             "GET /api/events HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Layer-Token: sse-token\r\n\r\n",
             client.addr.port()
@@ -2320,8 +2371,7 @@ mod http_tests {
                     bytes.drain(..128 * 1024);
                 }
                 let text = String::from_utf8_lossy(&bytes);
-                if text.contains("\"status\":\"slicing\"")
-                    || text.contains("\"status\":\"ready\"")
+                if text.contains("\"status\":\"slicing\"") || text.contains("\"status\":\"ready\"")
                 {
                     break;
                 }
@@ -2345,8 +2395,15 @@ mod http_tests {
             addr: handle.addr,
             token: handle.token.clone(),
         };
-        let (code, _, body) =
-            request(&client, "POST", "/api/demo?which=knob", b"", true, false, "");
+        let (code, _, body) = request(
+            &client,
+            "POST",
+            "/api/demo?which=knob",
+            b"",
+            true,
+            false,
+            "",
+        );
         assert_eq!(code, 200);
         let v = json_body(&body);
         assert_eq!(v.get("status").and_then(|v| v.as_str()), Some("slicing"));
@@ -2378,8 +2435,7 @@ mod http_tests {
         // Regression: a G-code body larger than the socket send buffer must be
         // delivered completely. (Accepted sockets once inherited non-blocking
         // mode on macOS and truncated at ~327 KB.)
-        let (code, headers, gcode) =
-            request(&client, "GET", "/api/gcode", b"", true, false, "");
+        let (code, headers, gcode) = request(&client, "GET", "/api/gcode", b"", true, false, "");
         assert_eq!(code, 200);
         assert!(
             gcode.len() > 100_000,

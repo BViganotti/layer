@@ -40,7 +40,10 @@ fn assert_clean(contours: &[layer::slice::Contour], label: &str) {
             assert!(p.is_finite(), "{label}: non-finite point");
         }
     }
-    assert!(contours.iter().any(|c| !c.is_hole()), "{label}: no exterior");
+    assert!(
+        contours.iter().any(|c| !c.is_hole()),
+        "{label}: no exterior"
+    );
 }
 
 #[test]

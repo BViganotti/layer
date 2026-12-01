@@ -2,10 +2,10 @@
 //! also pins the example G-code hash so an accidental pipeline change is
 //! noticed during review.
 
-use layer::geom::fnv1a;
 use layer::gcode::parser::parse_gcode;
 use layer::gcode::profile::PrinterProfile;
 use layer::gcode::sim::{simulate, SimOptions};
+use layer::geom::fnv1a;
 use layer::mesh::load_mesh_named;
 use layer::slice::plane::slice_uniform;
 use std::path::PathBuf;
@@ -89,6 +89,9 @@ fn profiles_json_is_valid_and_matches_the_code() {
         let profile = PrinterProfile::get(id).expect("profile in code");
         let build = p.get("build").and_then(|v| v.as_array()).unwrap();
         assert!((build[0].as_f64().unwrap() - profile.build_x).abs() < 1e-9);
-        assert_eq!(p.get("nozzle").and_then(|v| v.as_f64()), Some(profile.nozzle_diameter));
+        assert_eq!(
+            p.get("nozzle").and_then(|v| v.as_f64()),
+            Some(profile.nozzle_diameter)
+        );
     }
 }

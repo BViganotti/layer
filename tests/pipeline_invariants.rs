@@ -4,8 +4,8 @@ use layer::mesh::Mesh;
 
 #[test]
 fn profile_estimates_are_plausible() {
-    use layer::gcode::profile::PrinterProfile;
     use layer::engine::{run_job, SliceSettings};
+    use layer::gcode::profile::PrinterProfile;
     for p in PrinterProfile::all() {
         let mut s = SliceSettings::for_printer(*p);
         s.layer_height = 0.3;
@@ -24,4 +24,3 @@ fn profile_estimates_are_plausible() {
         assert!(job.analysis.volume_error_pct < 0.1, "{}", p.id);
     }
 }
-

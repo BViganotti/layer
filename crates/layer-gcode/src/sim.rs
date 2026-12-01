@@ -112,7 +112,12 @@ impl Simulation {
     /// Print time formatted as `H:MM:SS`.
     pub fn time_hms(&self) -> String {
         let total = self.total_time_s.max(0.0).round() as u64;
-        format!("{}:{:02}:{:02}", total / 3600, (total / 60) % 60, total % 60)
+        format!(
+            "{}:{:02}:{:02}",
+            total / 3600,
+            (total / 60) % 60,
+            total % 60
+        )
     }
 }
 

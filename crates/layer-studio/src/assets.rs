@@ -8,11 +8,23 @@ pub struct Asset {
     pub bytes: &'static [u8],
 }
 
-pub const INDEX: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/index.html"));
-pub const STYLE: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/style.css"));
+pub const INDEX: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../assets/index.html"
+));
+pub const STYLE: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../assets/style.css"
+));
 pub const APP: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/app.js"));
-pub const VIEWER: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/viewer.js"));
-pub const FAVICON: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/favicon.svg"));
+pub const VIEWER: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../assets/viewer.js"
+));
+pub const FAVICON: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../assets/favicon.svg"
+));
 
 pub const ASSETS: &[Asset] = &[
     Asset {
@@ -78,11 +90,7 @@ mod tests {
 
     #[test]
     fn assets_have_no_external_fetches() {
-        for (name, bytes) in [
-            ("app.js", APP),
-            ("viewer.js", VIEWER),
-            ("style.css", STYLE),
-        ] {
+        for (name, bytes) in [("app.js", APP), ("viewer.js", VIEWER), ("style.css", STYLE)] {
             let text = std::str::from_utf8(bytes).unwrap();
             assert!(!text.contains("https://"), "{name} has an external URL");
             assert!(!text.contains("import("), "{name} has a dynamic import");

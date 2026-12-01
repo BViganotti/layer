@@ -8,9 +8,7 @@ pub mod rng;
 pub mod vec;
 
 pub use aabb::Aabb;
-pub use poly::{
-    point_in_polygon, point_in_region, polygon_area, polygon_perimeter, signed_area,
-};
+pub use poly::{point_in_polygon, point_in_region, polygon_area, polygon_perimeter, signed_area};
 pub use rng::{fnv1a, Rng};
 pub use vec::{Vec2, Vec3};
 

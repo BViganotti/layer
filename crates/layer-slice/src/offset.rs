@@ -269,11 +269,8 @@ fn filter_collapsed_erosion(
         c.points.iter().all(|&p| {
             // A valid erosion boundary lies inside the original material (or
             // on its boundary within numerical tolerance).
-            let inside = layer_geom::poly::point_in_region(p, &polys)
-                || grid.distance(p) <= 1e-3;
-            inside
-                && grid.distance(p) >= distance - slack
-                && p.is_finite()
+            let inside = layer_geom::poly::point_in_region(p, &polys) || grid.distance(p) <= 1e-3;
+            inside && grid.distance(p) >= distance - slack && p.is_finite()
         })
     });
     // Re-nest after removals.
@@ -483,8 +480,7 @@ pub fn resolve_region(paths: &[Vec<Vec2>], opts: &OffsetOptions) -> OffsetResult
             continue;
         }
         crossings.sort_by(|a, b| {
-            a.x
-                .total_cmp(&b.x)
+            a.x.total_cmp(&b.x)
                 .then(a.edge.cmp(&b.edge))
                 .then(a.dir.cmp(&b.dir))
         });
@@ -586,11 +582,7 @@ fn merge_intervals(list: &[(f64, f64)], eps: f64) -> Vec<(f64, f64)> {
 
 /// Symmetric difference of two interval sets. Each output segment is tagged
 /// with whether the material is on the "below" side only.
-fn xor_intervals(
-    a: &[(f64, f64)],
-    b: &[(f64, f64)],
-    eps: f64,
-) -> Vec<(f64, f64, bool)> {
+fn xor_intervals(a: &[(f64, f64)], b: &[(f64, f64)], eps: f64) -> Vec<(f64, f64, bool)> {
     let mut xs: Vec<f64> = Vec::with_capacity(a.len() * 2 + b.len() * 2);
     for &(x0, x1) in a.iter().chain(b.iter()) {
         xs.push(x0);
@@ -598,10 +590,8 @@ fn xor_intervals(
     }
     xs.sort_by(|p, q| p.total_cmp(q));
     xs.dedup_by(|p, q| (*p - *q).abs() <= eps);
-    let inside = |list: &[(f64, f64)], x: f64| {
-        list.iter()
-            .any(|&(x0, x1)| x > x0 - eps && x < x1 - eps)
-    };
+    let inside =
+        |list: &[(f64, f64)], x: f64| list.iter().any(|&(x0, x1)| x > x0 - eps && x < x1 - eps);
     let mut out = Vec::new();
     for w in xs.windows(2) {
         let x0 = w[0];
@@ -722,11 +712,7 @@ mod tests {
         }]);
         let shrunk = offset_contours(&region, -1.0, &opts());
         assert_eq!(shrunk.contours.len(), 2, "{:?}", shrunk.contours);
-        let hole = shrunk
-            .contours
-            .iter()
-            .find(|c| c.is_hole())
-            .expect("hole");
+        let hole = shrunk.contours.iter().find(|c| c.is_hole()).expect("hole");
         let expected = 36.0 + 24.0 + std::f64::consts::PI;
         assert!(
             (hole.area - expected).abs() / expected < 0.002,

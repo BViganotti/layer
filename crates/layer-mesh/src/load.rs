@@ -201,8 +201,11 @@ fn contains_ascii_ci(hay: &[u8], needle: &[u8]) -> bool {
     if needle.len() > hay.len() {
         return false;
     }
-    hay.windows(needle.len())
-        .any(|w| w.iter().zip(needle).all(|(a, b)| a.to_ascii_lowercase() == b.to_ascii_lowercase()))
+    hay.windows(needle.len()).any(|w| {
+        w.iter()
+            .zip(needle)
+            .all(|(a, b)| a.to_ascii_lowercase() == b.to_ascii_lowercase())
+    })
 }
 
 /// Load a mesh with default limits, auto-detecting STL vs OBJ.
@@ -253,8 +256,7 @@ pub fn load_stl_binary(data: &[u8], limits: LoadLimits) -> Result<Mesh, LoadErro
     if data.len() < 84 {
         return err("binary STL shorter than 84 byte header");
     }
-    let count =
-        u32::from_le_bytes([data[80], data[81], data[82], data[83]]) as usize;
+    let count = u32::from_le_bytes([data[80], data[81], data[82], data[83]]) as usize;
     if count == 0 {
         return Err(LoadError::Empty);
     }
@@ -262,7 +264,11 @@ pub fn load_stl_binary(data: &[u8], limits: LoadLimits) -> Result<Mesh, LoadErro
         return Err(LoadError::TooLarge("triangle count".into()));
     }
     let need = 84usize
-        .checked_add(count.checked_mul(50).ok_or_else(|| LoadError::TooLarge("file size".into()))?)
+        .checked_add(
+            count
+                .checked_mul(50)
+                .ok_or_else(|| LoadError::TooLarge("file size".into()))?,
+        )
         .ok_or_else(|| LoadError::TooLarge("file size".into()))?;
     if need > data.len() {
         return err(format!(
@@ -279,12 +285,7 @@ pub fn load_stl_binary(data: &[u8], limits: LoadLimits) -> Result<Mesh, LoadErro
         let mut vals = [0.0f64; 9];
         for (k, v) in vals.iter_mut().enumerate() {
             let off = base + 12 + k * 4;
-            let f = f32::from_le_bytes([
-                data[off],
-                data[off + 1],
-                data[off + 2],
-                data[off + 3],
-            ]);
+            let f = f32::from_le_bytes([data[off], data[off + 1], data[off + 2], data[off + 3]]);
             if !f.is_finite() {
                 return err(format!("non-finite coordinate in triangle {i}"));
             }
@@ -349,9 +350,9 @@ pub fn load_stl_ascii(data: &[u8], limits: LoadLimits) -> Result<Mesh, LoadError
                     return err(format!("expected 'normal' on line {line_no}"));
                 }
                 for _ in 0..3 {
-                    let tok = it
-                        .next()
-                        .ok_or_else(|| LoadError::Malformed(format!("short normal on line {line_no}")))?;
+                    let tok = it.next().ok_or_else(|| {
+                        LoadError::Malformed(format!("short normal on line {line_no}"))
+                    })?;
                     parse_num(tok)?;
                 }
                 if it.next().is_some() {
@@ -395,9 +396,15 @@ pub fn load_stl_ascii(data: &[u8], limits: LoadLimits) -> Result<Mesh, LoadError
                     return err(format!("unexpected endfacet on line {line_no}"));
                 }
                 if verts.len() != 3 {
-                    return err(format!("facet with {} vertices on line {line_no}", verts.len()));
+                    return err(format!(
+                        "facet with {} vertices on line {line_no}",
+                        verts.len()
+                    ));
                 }
-                if builder.add_triangle([verts[0], verts[1], verts[2]]).is_some() {
+                if builder
+                    .add_triangle([verts[0], verts[1], verts[2]])
+                    .is_some()
+                {
                     count += 1;
                 }
                 if count > limits.max_triangles {
@@ -508,7 +515,11 @@ pub fn load_obj(data: &[u8], limits: LoadLimits) -> Result<Mesh, LoadError> {
                         continue;
                     }
                     if builder
-                        .add_triangle([positions[face[0]], positions[face[i]], positions[face[i + 1]]])
+                        .add_triangle([
+                            positions[face[0]],
+                            positions[face[i]],
+                            positions[face[i + 1]],
+                        ])
                         .is_some()
                     {
                         triangles += 1;
@@ -553,9 +564,7 @@ pub fn load_obj(data: &[u8], limits: LoadLimits) -> Result<Mesh, LoadError> {
 /// one-based triangles. The output is deterministic and round-trips through
 /// [`load_obj`].
 pub fn encode_obj(mesh: &Mesh) -> String {
-    let mut out = String::with_capacity(
-        64 + mesh.vertices.len() * 32 + mesh.triangles.len() * 24,
-    );
+    let mut out = String::with_capacity(64 + mesh.vertices.len() * 32 + mesh.triangles.len() * 24);
     out.push_str("# Layer OBJ export\n# units: millimetres\n");
     for v in &mesh.vertices {
         out.push_str(&format!("v {:.6} {:.6} {:.6}\n", v.x, v.y, v.z));
@@ -639,7 +648,10 @@ mod tests {
     fn detects_binary_and_ascii() {
         let cube = Mesh::cube(10.0);
         let bin = encode_stl_binary(&cube);
-        assert_eq!(detect_format(&bin, LoadLimits::default()).unwrap(), MeshFormat::StlBinary);
+        assert_eq!(
+            detect_format(&bin, LoadLimits::default()).unwrap(),
+            MeshFormat::StlBinary
+        );
         let ascii = cube_ascii_stl();
         assert_eq!(
             detect_format(ascii.as_bytes(), LoadLimits::default()).unwrap(),
@@ -749,7 +761,10 @@ mod tests {
             "solid x\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nvertex 0 0 1\nendloop\nendfacet\nendsolid\n",
         ];
         for c in cases {
-            assert!(load_stl_ascii(c.as_bytes(), LoadLimits::default()).is_err(), "{c:?}");
+            assert!(
+                load_stl_ascii(c.as_bytes(), LoadLimits::default()).is_err(),
+                "{c:?}"
+            );
         }
     }
 
@@ -768,7 +783,10 @@ mod tests {
             "v 1e99 0 0\n",
         ];
         for c in cases {
-            assert!(load_obj(c.as_bytes(), LoadLimits::default()).is_err(), "{c:?}");
+            assert!(
+                load_obj(c.as_bytes(), LoadLimits::default()).is_err(),
+                "{c:?}"
+            );
         }
     }
 

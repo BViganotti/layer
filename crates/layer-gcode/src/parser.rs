@@ -218,7 +218,11 @@ pub fn parse_gcode_with(text: &str, limits: ParseLimits) -> Result<Program, Pars
             if let Ok(want) = check.parse::<u8>() {
                 let got = body.bytes().fold(0u8, |acc, b| acc ^ b);
                 if got != want {
-                    push_warning(&mut p, limits, format!("checksum mismatch on line {line_no}"));
+                    push_warning(
+                        &mut p,
+                        limits,
+                        format!("checksum mismatch on line {line_no}"),
+                    );
                 }
             }
             // Re-parse without the checksum.
@@ -226,13 +230,31 @@ pub fn parse_gcode_with(text: &str, limits: ParseLimits) -> Result<Program, Pars
             if line.is_empty() {
                 continue;
             }
-            parse_line(line, &mut p, &mut pos, &mut e, &mut feed, line_no, limits, &mut last_extrude_z)?;
+            parse_line(
+                line,
+                &mut p,
+                &mut pos,
+                &mut e,
+                &mut feed,
+                line_no,
+                limits,
+                &mut last_extrude_z,
+            )?;
         } else {
             let line = line.trim();
             if line.is_empty() {
                 continue;
             }
-            parse_line(line, &mut p, &mut pos, &mut e, &mut feed, line_no, limits, &mut last_extrude_z)?;
+            parse_line(
+                line,
+                &mut p,
+                &mut pos,
+                &mut e,
+                &mut feed,
+                line_no,
+                limits,
+                &mut last_extrude_z,
+            )?;
         }
     }
     p.line_count = line_no;
@@ -302,19 +324,21 @@ fn tokenize<'a>(line: &'a str) -> Result<Vec<Word<'a>>, ParseError> {
                 break;
             }
         }
-        let value = if i > start { Some(&line[start..i]) } else { None };
+        let value = if i > start {
+            Some(&line[start..i])
+        } else {
+            None
+        };
         out.push(Word { letter, value });
     }
     Ok(out)
 }
 
 fn number(word: &Word<'_>, line_no: usize) -> Result<f64, ParseError> {
-    let s = word
-        .value
-        .ok_or_else(|| ParseError::InvalidNumber {
-            line: line_no,
-            word: format!("{}", word.letter),
-        })?;
+    let s = word.value.ok_or_else(|| ParseError::InvalidNumber {
+        line: line_no,
+        word: format!("{}", word.letter),
+    })?;
     if s.len() > 32 {
         return Err(ParseError::InvalidNumber {
             line: line_no,
@@ -395,14 +419,15 @@ fn parse_line(
     let Some(cmd_val) = cmd.value else {
         return Err(ParseError::InvalidCommand(line_no));
     };
-    let code: f64 = cmd_val.parse().map_err(|_| ParseError::InvalidCommand(line_no))?;
+    let code: f64 = cmd_val
+        .parse()
+        .map_err(|_| ParseError::InvalidCommand(line_no))?;
     if !code.is_finite() {
         return Err(ParseError::InvalidCommand(line_no));
     }
     let params = &words[start + 1..];
-    let get = |letter: char| -> Option<Word<'_>> {
-        params.iter().copied().find(|w| w.letter == letter)
-    };
+    let get =
+        |letter: char| -> Option<Word<'_>> { params.iter().copied().find(|w| w.letter == letter) };
     match cmd.letter {
         'G' => {
             let code = code.round() as i64;
@@ -482,7 +507,10 @@ fn parse_line(
                             p.extruded_length += de;
                             p.extrusion_path += dist;
                             let z = target.z;
-                            if last_extrude_z.map(|lz| (lz - z).abs() > 1e-6).unwrap_or(true) {
+                            if last_extrude_z
+                                .map(|lz| (lz - z).abs() > 1e-6)
+                                .unwrap_or(true)
+                            {
                                 p.layer_heights.push(z);
                                 *last_extrude_z = Some(z);
                             }
@@ -801,4 +829,3 @@ mod tests {
         assert_eq!(p.line_count, 3);
     }
 }
-

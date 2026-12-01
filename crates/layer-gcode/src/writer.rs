@@ -64,7 +64,14 @@ pub struct Toolpath {
 }
 
 impl Toolpath {
-    pub fn new(points: Vec<Vec2>, closed: bool, role: PathRole, width: f64, height: f64, speed: f64) -> Toolpath {
+    pub fn new(
+        points: Vec<Vec2>,
+        closed: bool,
+        role: PathRole,
+        width: f64,
+        height: f64,
+        speed: f64,
+    ) -> Toolpath {
         Toolpath {
             points,
             closed,
@@ -272,7 +279,15 @@ impl WriterState {
         self.out.push('\n');
     }
 
-    fn format_move(&mut self, code: &str, x: Option<f64>, y: Option<f64>, z: Option<f64>, e: Option<f64>, feed: f64) {
+    fn format_move(
+        &mut self,
+        code: &str,
+        x: Option<f64>,
+        y: Option<f64>,
+        z: Option<f64>,
+        e: Option<f64>,
+        feed: f64,
+    ) {
         let mut s = String::with_capacity(64);
         s.push_str(code);
         if let Some(x) = x {
@@ -293,8 +308,12 @@ impl WriterState {
     }
 
     fn observe(&mut self, p: Vec2, z: f64, printer: &PrinterProfile) {
-        self.stats.bounds.expand(layer_geom::vec::Vec3::new(p.x, p.y, z));
-        if p.x < -1e-6 || p.y < -1e-6 || z < -1e-6
+        self.stats
+            .bounds
+            .expand(layer_geom::vec::Vec3::new(p.x, p.y, z));
+        if p.x < -1e-6
+            || p.y < -1e-6
+            || z < -1e-6
             || p.x > printer.build_x + 1e-6
             || p.y > printer.build_y + 1e-6
             || z > printer.build_z + 1e-6
@@ -314,7 +333,9 @@ pub fn write_gcode(layers: &[LayerPaths], settings: &GcodeSettings) -> WriteResu
         z: 0.0,
         retracted: false,
         last_layer_z: 0.0,
-        out: String::with_capacity(64 * 1024 + layers.iter().map(|l| l.paths.len() * 256).sum::<usize>()),
+        out: String::with_capacity(
+            64 * 1024 + layers.iter().map(|l| l.paths.len() * 256).sum::<usize>(),
+        ),
         stats: WriteStats::default(),
     };
     st.stats.layer_count = layers.len();
@@ -358,7 +379,14 @@ pub fn write_gcode(layers: &[LayerPaths], settings: &GcodeSettings) -> WriteResu
             st.line(&format!("M106 S{:.0}", fan * 2.55));
         }
         st.retracted = false;
-        st.format_move("G0", None, None, Some(layer.z), None, settings.z_speed * 60.0);
+        st.format_move(
+            "G0",
+            None,
+            None,
+            Some(layer.z),
+            None,
+            settings.z_speed * 60.0,
+        );
         st.z = layer.z;
         if layer.z > printer.build_z + 1e-6 {
             st.stats.out_of_bounds += 1;
@@ -393,7 +421,14 @@ pub fn write_gcode(layers: &[LayerPaths], settings: &GcodeSettings) -> WriteResu
             let travel = (dx * dx + dy * dy).sqrt();
             if travel > settings.retract_threshold && settings.retraction_length > 0.0 {
                 let e = -settings.retraction_length;
-                st.format_move("G1", None, None, None, Some(e), settings.retraction_speed * 60.0);
+                st.format_move(
+                    "G1",
+                    None,
+                    None,
+                    None,
+                    Some(e),
+                    settings.retraction_speed * 60.0,
+                );
                 st.retracted = true;
             }
             if travel > 1e-9 {
@@ -412,11 +447,22 @@ pub fn write_gcode(layers: &[LayerPaths], settings: &GcodeSettings) -> WriteResu
             }
             if st.retracted {
                 let e = settings.retraction_length;
-                st.format_move("G1", None, None, None, Some(e), settings.retraction_speed * 60.0);
+                st.format_move(
+                    "G1",
+                    None,
+                    None,
+                    None,
+                    Some(e),
+                    settings.retraction_speed * 60.0,
+                );
                 st.retracted = false;
             }
             let segments = path.segment_count();
-            let per = if segments > 0 { volume / area / segments as f64 } else { 0.0 };
+            let per = if segments > 0 {
+                volume / area / segments as f64
+            } else {
+                0.0
+            };
             // Fractional E values are distributed so the path's total volume is
             // preserved even when the length varies with rounded coordinates.
             let mut emitted = 0.0;
@@ -670,18 +716,18 @@ mod tests {
         // One retraction before the first path and one in the footer; the
         // short travel between the closed path and its neighbour must not add
         // a third.
-        let retracts = r
-            .gcode
-            .lines()
-            .filter(|l| l.starts_with("G1 E-"))
-            .count();
+        let retracts = r.gcode.lines().filter(|l| l.starts_with("G1 E-")).count();
         assert_eq!(retracts, 2, "unexpected extra retraction\n{}", r.gcode);
     }
 
     #[test]
     fn closed_path_count() {
         let p = Toolpath::new(
-            vec![Vec2::new(0.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(1.0, 1.0)],
+            vec![
+                Vec2::new(0.0, 0.0),
+                Vec2::new(1.0, 0.0),
+                Vec2::new(1.0, 1.0),
+            ],
             true,
             PathRole::Perimeter,
             0.4,

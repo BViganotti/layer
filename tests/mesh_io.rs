@@ -2,11 +2,11 @@
 //! STL and OBJ round-trips with topology and volume intact. Limits and name
 //! hints must fail safely.
 
-use layer::mesh::{
-    encode_obj, encode_stl_binary, load_mesh, load_mesh_named, load_obj, load_stl_ascii,
-    LoadError, LoadLimits, Mesh, MeshFormat,
-};
 use layer::geom::vec::Vec3;
+use layer::mesh::{
+    encode_obj, encode_stl_binary, load_mesh, load_mesh_named, load_obj, load_stl_ascii, LoadError,
+    LoadLimits, Mesh, MeshFormat,
+};
 
 fn fixtures() -> Vec<(&'static str, Mesh)> {
     vec![
@@ -27,7 +27,10 @@ fn ascii_stl(mesh: &Mesh) -> String {
     for i in 0..mesh.triangles.len() {
         let t = mesh.triangle(i).unwrap();
         let n = mesh.face_normal(i).unwrap_or(Vec3::ZERO);
-        s.push_str(&format!("facet normal {:.9} {:.9} {:.9}\nouter loop\n", n.x, n.y, n.z));
+        s.push_str(&format!(
+            "facet normal {:.9} {:.9} {:.9}\nouter loop\n",
+            n.x, n.y, n.z
+        ));
         for v in t {
             s.push_str(&format!("vertex {:.9} {:.9} {:.9}\n", v.x, v.y, v.z));
         }
@@ -49,7 +52,8 @@ fn all_formats_round_trip_fixtures() {
         assert!((m.volume() - volume).abs() / volume < 1e-4, "{name}");
 
         let ascii = ascii_stl(&mesh);
-        let (m, fmt) = load_mesh_named("part.stl", ascii.as_bytes(), LoadLimits::default()).unwrap();
+        let (m, fmt) =
+            load_mesh_named("part.stl", ascii.as_bytes(), LoadLimits::default()).unwrap();
         assert_eq!(fmt, MeshFormat::StlAscii, "{name}");
         assert!(m.is_watertight(), "{name}");
         assert!((m.volume() - volume).abs() / volume < 1e-5, "{name}");

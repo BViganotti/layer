@@ -3,15 +3,11 @@
 
 use crate::settings::SliceSettings;
 use layer_fill::infill::{generate_infill, InfillParams, InfillPattern};
-use layer_fill::support::{
-    generate_supports, OverhangParams, SupportParams, SupportPlan,
-};
+use layer_fill::support::{generate_supports, OverhangParams, SupportParams, SupportPlan};
 use layer_gcode::parser::{parse_gcode, Program};
 use layer_gcode::profile::PrinterProfile;
 use layer_gcode::sim::{simulate_for_printer, Simulation};
-use layer_gcode::writer::{
-    write_gcode, GcodeSettings, LayerPaths, PathRole, Toolpath,
-};
+use layer_gcode::writer::{write_gcode, GcodeSettings, LayerPaths, PathRole, Toolpath};
 use layer_geom::vec::{Vec2, Vec3};
 use layer_geom::{fnv1a, Aabb};
 use layer_mesh::repair::{repair, RepairOptions, RepairReport};
@@ -150,7 +146,12 @@ impl Analysis {
 
     pub fn layer_time_hms(&self, seconds: f64) -> String {
         let total = seconds.max(0.0).round() as u64;
-        format!("{}:{:02}:{:02}", total / 3600, (total / 60) % 60, total % 60)
+        format!(
+            "{}:{:02}:{:02}",
+            total / 3600,
+            (total / 60) % 60,
+            total % 60
+        )
     }
 }
 
@@ -229,9 +230,7 @@ fn run_job_inner<F: FnMut(u8, &str)>(
 ) -> Result<SliceJob, JobError> {
     let start = Instant::now();
     progress(1, "validating settings");
-    settings
-        .validate()
-        .map_err(JobError::InvalidSettings)?;
+    settings.validate().map_err(JobError::InvalidSettings)?;
     if !settings.all_finite() {
         return Err(JobError::InvalidSettings("non-finite setting".into()));
     }
@@ -270,7 +269,11 @@ fn run_job_inner<F: FnMut(u8, &str)>(
     if raw.is_empty() {
         return Err(JobError::EmptyMesh);
     }
-    let build = [settings.printer.build_x, settings.printer.build_y, settings.printer.build_z];
+    let build = [
+        settings.printer.build_x,
+        settings.printer.build_y,
+        settings.printer.build_z,
+    ];
     let margin = 0.5
         + settings.brim_width.max(0.0)
         + if settings.skirt_loops > 0 {
@@ -284,8 +287,16 @@ fn run_job_inner<F: FnMut(u8, &str)>(
             build[1] * 0.5 - (raw.min.y + raw.max.y) * 0.5,
         )
     } else {
-        let dx = if raw.min.x < margin { margin - raw.min.x } else { 0.0 };
-        let dy = if raw.min.y < margin { margin - raw.min.y } else { 0.0 };
+        let dx = if raw.min.x < margin {
+            margin - raw.min.x
+        } else {
+            0.0
+        };
+        let dy = if raw.min.y < margin {
+            margin - raw.min.y
+        } else {
+            0.0
+        };
         (dx, dy)
     };
     let dz = -raw.min.z;
@@ -495,10 +506,7 @@ fn run_job_inner<F: FnMut(u8, &str)>(
             };
             let infill = generate_infill(&interior, params);
             if infill.truncated {
-                push_warning(
-                    &mut warnings,
-                    format!("infill truncated on layer {index}"),
-                );
+                push_warning(&mut warnings, format!("infill truncated on layer {index}"));
             }
             let total_len: f64 = infill.paths.iter().map(|p| p.length()).sum();
             let target_volume = if solid_fill {
@@ -619,8 +627,7 @@ fn run_job_inner<F: FnMut(u8, &str)>(
     }
 
     let parse_start = Instant::now();
-    let program = parse_gcode(&written.gcode)
-        .map_err(|e| JobError::GcodeParse(e.to_string()))?;
+    let program = parse_gcode(&written.gcode).map_err(|e| JobError::GcodeParse(e.to_string()))?;
     let simulation = simulate_for_printer(&program, settings.printer, 1.24);
     let parse_simulate_ms = parse_start.elapsed().as_millis() as u64;
     for w in &simulation.warnings {
@@ -674,10 +681,7 @@ fn run_job_inner<F: FnMut(u8, &str)>(
             format!("slice volume differs from mesh volume by {volume_error_pct:.2}%"),
         );
     }
-    let extrusion_volume = job_layers
-        .iter()
-        .map(|l| l.extrusion_volume())
-        .sum::<f64>();
+    let extrusion_volume = job_layers.iter().map(|l| l.extrusion_volume()).sum::<f64>();
     let extrusion_error_pct = if slice_volume > 1e-9 {
         ((extrusion_volume - slice_volume).abs() / slice_volume) * 100.0
     } else {
@@ -696,11 +700,7 @@ fn run_job_inner<F: FnMut(u8, &str)>(
         .iter()
         .map(|l| l.time_s)
         .fold(0.0, f64::max);
-    let height_mm = model
-        .layers
-        .last()
-        .map(|l| l.z_top)
-        .unwrap_or(0.0);
+    let height_mm = model.layers.last().map(|l| l.z_top).unwrap_or(0.0);
 
     let analysis = Analysis {
         layer_count: n_layers,
@@ -906,11 +906,7 @@ pub fn layer_contours(model: &SlicedModel, index: usize) -> Vec<&Contour> {
 
 /// Total area of a layer.
 pub fn layer_area(model: &SlicedModel, index: usize) -> f64 {
-    model
-        .layers
-        .get(index)
-        .map(|l| l.area())
-        .unwrap_or(0.0)
+    model.layers.get(index).map(|l| l.area()).unwrap_or(0.0)
 }
 
 /// Convenience point conversion for callers that only have a Vec3.
@@ -933,14 +929,18 @@ mod tests {
         assert!(job.layer_count() > 90, "{}", job.layer_count());
         assert!(job.analysis.watertight);
         assert!((job.analysis.mesh_volume - 8000.0).abs() < 1e-6);
-        assert!(job.analysis.volume_error_pct < 0.1, "{}", job.analysis.volume_error_pct);
+        assert!(
+            job.analysis.volume_error_pct < 0.1,
+            "{}",
+            job.analysis.volume_error_pct
+        );
         assert!(job.analysis.path_count > 0);
         assert!(job.analysis.gcode_bytes > 1000);
         assert!(job.analysis.estimated_time_s > 10.0);
         assert!(job.analysis.estimated_time_s < 20_000.0);
         assert!(!job.gcode.is_empty());
         assert_eq!(job.simulation.out_of_bounds, 0);
-        assert!(job.warnings.iter().all(|w| !w.contains("internal") ));
+        assert!(job.warnings.iter().all(|w| !w.contains("internal")));
         assert!(job.analysis.bounds.max.x <= 220.0);
         assert!(job.analysis.bounds.min.x >= 0.0);
         for l in &job.layers {
@@ -972,7 +972,11 @@ mod tests {
         s.skirt_loops = 0;
         s.support_enabled = false;
         let job = cube_job(s);
-        assert!(job.analysis.volume_error_pct < 0.1, "{}", job.analysis.volume_error_pct);
+        assert!(
+            job.analysis.volume_error_pct < 0.1,
+            "{}",
+            job.analysis.volume_error_pct
+        );
         assert!(
             job.analysis.extrusion_error_pct < 0.1,
             "extrusion {} slice {} error {}",
@@ -1042,10 +1046,7 @@ mod tests {
         s.first_layer_height = 0.4;
         s.rotation_z_deg = 90.0;
         s.scale_percent = 50.0;
-        let mut boxed = Mesh::box_mesh(
-            Vec3::new(0.0, 0.0, 0.0),
-            Vec3::new(20.0, 10.0, 8.0),
-        );
+        let mut boxed = Mesh::box_mesh(Vec3::new(0.0, 0.0, 0.0), Vec3::new(20.0, 10.0, 8.0));
         let original_volume = boxed.volume();
         boxed.rotate_z(90.0f64.to_radians());
         boxed.scale_uniform(0.5);
@@ -1161,8 +1162,8 @@ mod tests {
         let job = cube_job(SliceSettings::default());
         assert!(job.analysis.filament_length > 0.0);
         let p = parse_gcode(&job.gcode).unwrap();
-        let rel = (p.extruded_length - job.analysis.filament_length).abs()
-            / job.analysis.filament_length;
+        let rel =
+            (p.extruded_length - job.analysis.filament_length).abs() / job.analysis.filament_length;
         assert!(rel < 0.02, "relative {rel}");
     }
 

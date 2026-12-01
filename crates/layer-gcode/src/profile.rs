@@ -152,9 +152,7 @@ impl PrinterProfile {
         if !(50.0..=100_000.0).contains(&self.max_accel) {
             return Err(format!("{}: acceleration out of range", self.id));
         }
-        if !(0.0..=350.0).contains(&self.nozzle_temp)
-            || !(0.0..=150.0).contains(&self.bed_temp)
-        {
+        if !(0.0..=350.0).contains(&self.nozzle_temp) || !(0.0..=150.0).contains(&self.bed_temp) {
             return Err(format!("{}: temperature out of range", self.id));
         }
         Ok(())
@@ -222,15 +220,16 @@ impl MaterialProfile {
     };
 
     pub fn all() -> &'static [MaterialProfile] {
-        &[MaterialProfile::PLA, MaterialProfile::PETG, MaterialProfile::ABS]
+        &[
+            MaterialProfile::PLA,
+            MaterialProfile::PETG,
+            MaterialProfile::ABS,
+        ]
     }
 
     pub fn get(id: &str) -> Option<MaterialProfile> {
         let id = id.to_ascii_lowercase();
-        MaterialProfile::all()
-            .iter()
-            .copied()
-            .find(|m| m.id == id)
+        MaterialProfile::all().iter().copied().find(|m| m.id == id)
     }
 }
 
@@ -253,10 +252,7 @@ mod tests {
 
     #[test]
     fn lookup_is_case_insensitive() {
-        assert_eq!(
-            PrinterProfile::get("ENDER3").map(|p| p.id),
-            Some("ender3")
-        );
+        assert_eq!(PrinterProfile::get("ENDER3").map(|p| p.id), Some("ender3"));
         assert_eq!(
             PrinterProfile::get("voron-0.2").map(|p| p.id),
             Some("voron-0.2")

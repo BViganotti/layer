@@ -81,13 +81,25 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let quick = args.iter().any(|a| a == "--quick");
     let full = args.iter().any(|a| a == "--full");
-    let base_iters = if quick { 1 } else if full { 12 } else { 4 };
+    let base_iters = if quick {
+        1
+    } else if full {
+        12
+    } else {
+        4
+    };
     println!("Layer benchmarks");
     println!("==================");
     println!(
         "profile: {}  layers: {}  build: {:?}",
         "release recommended",
-        if quick { "quick" } else if full { "full" } else { "default" },
+        if quick {
+            "quick"
+        } else if full {
+            "full"
+        } else {
+            "default"
+        },
         std::env::consts::ARCH
     );
     let mut rows: Vec<Row> = Vec::new();
@@ -288,7 +300,10 @@ fn main() {
         program.moves.len() as f64,
         "moves",
         || {
-            let s = simulate(black_box(&program), SimOptions::for_printer(PrinterProfile::ENDER3));
+            let s = simulate(
+                black_box(&program),
+                SimOptions::for_printer(PrinterProfile::ENDER3),
+            );
             black_box(s.total_time_s);
         },
     );
@@ -335,16 +350,13 @@ fn main() {
     println!("{}", "-".repeat(96));
     for r in rows {
         let per_op = r.total.as_secs_f64() / r.iterations as f64;
-        let throughput = if per_op > 0.0 {
-            r.units / per_op
-        } else {
-            0.0
-        };
+        let throughput = if per_op > 0.0 { r.units / per_op } else { 0.0 };
         let unit = if r.unit_name == "bytes" {
             format!("{:.2} MB/s", throughput / (1024.0 * 1024.0))
         } else if r.unit_name == "mm^2" {
             format!("{:.1} mm²/s", throughput)
-        } else if r.unit_name == "moves" || r.unit_name == "triangles" || r.unit_name == "vertices" {
+        } else if r.unit_name == "moves" || r.unit_name == "triangles" || r.unit_name == "vertices"
+        {
             format!("{:.0} {}/s", throughput, r.unit_name)
         } else {
             format!("{throughput:.1} {}/s", r.unit_name)

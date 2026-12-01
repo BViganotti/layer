@@ -332,10 +332,7 @@ pub fn orient_components_outward(mesh: &mut Mesh) -> usize {
                 }
             }
         }
-        let vol: f64 = comp
-            .iter()
-            .map(|&f| mesh.triangle_volume(f as usize))
-            .sum();
+        let vol: f64 = comp.iter().map(|&f| mesh.triangle_volume(f as usize)).sum();
         if vol < 0.0 {
             for &f in &comp {
                 mesh.triangles[f as usize].swap(1, 2);
@@ -432,7 +429,11 @@ fn fill_one_hole(mesh: &mut Mesh, ids: &[u32]) -> usize {
     }
     // Reverse the directed boundary loop; that is the orientation the missing
     // surface must have.
-    let pts3: Vec<Vec3> = ids.iter().rev().map(|&i| mesh.vertices[i as usize]).collect();
+    let pts3: Vec<Vec3> = ids
+        .iter()
+        .rev()
+        .map(|&i| mesh.vertices[i as usize])
+        .collect();
     let normal = polygon_normal(&pts3);
     if normal.length() < 0.5 {
         return 0;
@@ -472,11 +473,13 @@ fn fill_one_hole(mesh: &mut Mesh, ids: &[u32]) -> usize {
         poly::triangulate(&cleaned)
     };
     let mut added = 0;
-    if !tris.is_empty() {        for [a, b, c] in tris.drain(..) {
+    if !tris.is_empty() {
+        for [a, b, c] in tris.drain(..) {
             if a == b || b == c || a == c || a >= n || b >= n || c >= n {
                 continue;
             }
-            mesh.triangles.push([ids[n - 1 - a], ids[n - 1 - b], ids[n - 1 - c]]);
+            mesh.triangles
+                .push([ids[n - 1 - a], ids[n - 1 - b], ids[n - 1 - c]]);
             added += 1;
         }
     } else {
@@ -613,7 +616,11 @@ mod tests {
         assert_eq!(m.non_manifold_edges().len(), 1);
         let r = repair(&mut m, RepairOptions::default());
         assert!(r.removed_non_manifold_faces >= 1, "{r:?}");
-        assert!(m.is_manifold(), "still non-manifold: {:?}", m.non_manifold_edges());
+        assert!(
+            m.is_manifold(),
+            "still non-manifold: {:?}",
+            m.non_manifold_edges()
+        );
         assert!(m.is_watertight(), "not watertight after fin removal: {r:?}");
     }
 

@@ -104,8 +104,7 @@ impl SliceSettings {
         if !(0.04..=1.2).contains(&self.layer_height) || !self.layer_height.is_finite() {
             return Err("layer height must be between 0.04 and 1.2 mm".into());
         }
-        if !(0.04..=1.2).contains(&self.first_layer_height)
-            || !self.first_layer_height.is_finite()
+        if !(0.04..=1.2).contains(&self.first_layer_height) || !self.first_layer_height.is_finite()
         {
             return Err("first layer height must be between 0.04 and 1.2 mm".into());
         }

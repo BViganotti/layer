@@ -157,17 +157,12 @@ impl SlicedModel {
     }
 
     pub fn height(&self) -> f64 {
-        self.layers
-            .last()
-            .map(|l| l.z_top)
-            .unwrap_or(0.0)
+        self.layers.last().map(|l| l.z_top).unwrap_or(0.0)
             - self.layers.first().map(|l| l.z_bottom).unwrap_or(0.0)
     }
 
     pub fn layer_at_height(&self, z: f64) -> Option<&Layer> {
-        self.layers
-            .iter()
-            .find(|l| z >= l.z_bottom && z <= l.z_top)
+        self.layers.iter().find(|l| z >= l.z_bottom && z <= l.z_top)
     }
 }
 
@@ -496,9 +491,18 @@ mod tests {
 
     #[test]
     fn plan_layers_rejects_bad_input() {
-        assert_eq!(plan_layers(0.0, 1.0, 0.0, 0.2, 10), Err(SliceError::InvalidHeight));
-        assert_eq!(plan_layers(0.0, 1.0, 0.2, -1.0, 10), Err(SliceError::InvalidHeight));
-        assert_eq!(plan_layers(0.0, 0.0, 0.2, 0.2, 10), Err(SliceError::NoLayers));
+        assert_eq!(
+            plan_layers(0.0, 1.0, 0.0, 0.2, 10),
+            Err(SliceError::InvalidHeight)
+        );
+        assert_eq!(
+            plan_layers(0.0, 1.0, 0.2, -1.0, 10),
+            Err(SliceError::InvalidHeight)
+        );
+        assert_eq!(
+            plan_layers(0.0, 0.0, 0.2, 0.2, 10),
+            Err(SliceError::NoLayers)
+        );
         assert_eq!(
             plan_layers(0.0, 10.0, 0.2, 0.2, 3),
             Err(SliceError::TooManyLayers(3))
@@ -548,7 +552,13 @@ mod tests {
         let model = slice_uniform(&m, 0.5).unwrap();
         let expected = 4.0 / 3.0 * std::f64::consts::PI * 1000.0;
         let err = (model.volume() - expected).abs() / expected;
-        assert!(err < 0.01, "volume {} vs {} err {}", model.volume(), expected, err);
+        assert!(
+            err < 0.01,
+            "volume {} vs {} err {}",
+            model.volume(),
+            expected,
+            err
+        );
         assert_eq!(model.open_chains, 0);
     }
 }

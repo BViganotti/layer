@@ -107,7 +107,10 @@ mod tests {
 
     #[test]
     fn zero_seed_is_remapped() {
-        assert_eq!(Rng::new(0).next_u64(), Rng::new(0x9e37_79b9_7f4a_7c15).next_u64());
+        assert_eq!(
+            Rng::new(0).next_u64(),
+            Rng::new(0x9e37_79b9_7f4a_7c15).next_u64()
+        );
     }
 
     #[test]

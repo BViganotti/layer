@@ -2,9 +2,9 @@
 //! determinism. These use only internal invariants and the repo's own parser.
 
 use layer::engine::{run_job, SliceSettings};
-use layer::geom::vec::Vec3;
 use layer::gcode::parser::{parse_gcode, MoveKind};
 use layer::gcode::profile::PrinterProfile;
+use layer::geom::vec::Vec3;
 use layer::mesh::shapes::demo_bracket;
 use layer::mesh::Mesh;
 
@@ -27,10 +27,7 @@ fn solid_infill_volume_is_conserved_within_point_one_percent() {
         ("cube", Mesh::cube(20.0)),
         (
             "box",
-            Mesh::box_mesh(
-                Vec3::new(0.0, 0.0, 0.0),
-                Vec3::new(24.0, 12.0, 8.0),
-            ),
+            Mesh::box_mesh(Vec3::new(0.0, 0.0, 0.0), Vec3::new(24.0, 12.0, 8.0)),
         ),
         ("cylinder", Mesh::cylinder(10.0, 15.0, 48)),
     ];
@@ -39,8 +36,7 @@ fn solid_infill_volume_is_conserved_within_point_one_percent() {
         let job = run_job(mesh, solid_settings()).unwrap();
         let err_mesh = (job.analysis.extrusion_volume - mesh_volume).abs() / mesh_volume * 100.0;
         let err_slice = (job.analysis.slice_volume - mesh_volume).abs() / mesh_volume * 100.0;
-        let err_gcode = (job.analysis.filament_length
-            * job.settings.printer.filament_area()
+        let err_gcode = (job.analysis.filament_length * job.settings.printer.filament_area()
             - mesh_volume)
             .abs()
             / mesh_volume
@@ -49,7 +45,10 @@ fn solid_infill_volume_is_conserved_within_point_one_percent() {
             err_mesh < 0.1,
             "{name}: extrusion volume error {err_mesh:.4}%"
         );
-        assert!(err_slice < 0.1, "{name}: slice volume error {err_slice:.4}%");
+        assert!(
+            err_slice < 0.1,
+            "{name}: slice volume error {err_slice:.4}%"
+        );
         assert!(
             err_gcode < 0.1,
             "{name}: parsed G-code volume error {err_gcode:.4}%"
@@ -251,7 +250,10 @@ fn gcode_parser_simulation_agrees_with_writer() {
     let sim = simulate(&p, SimOptions::for_printer(s.printer));
     assert!(sim.total_time_s > 0.0);
     assert!(sim.filament_length > 0.0);
-    assert!((sim.filament_length - job.analysis.filament_length).abs() < 0.02 * job.analysis.filament_length.max(1e-6));
+    assert!(
+        (sim.filament_length - job.analysis.filament_length).abs()
+            < 0.02 * job.analysis.filament_length.max(1e-6)
+    );
     assert_eq!(sim.out_of_bounds, 0);
     assert!(sim.within_bounds(s.printer));
 }

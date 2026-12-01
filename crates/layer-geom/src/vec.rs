@@ -199,9 +199,7 @@ impl Vec3 {
     }
 
     pub fn approx_eq(self, o: Vec3, eps: f64) -> bool {
-        (self.x - o.x).abs() <= eps
-            && (self.y - o.y).abs() <= eps
-            && (self.z - o.z).abs() <= eps
+        (self.x - o.x).abs() <= eps && (self.y - o.y).abs() <= eps && (self.z - o.z).abs() <= eps
     }
 
     /// Project to the XY plane.

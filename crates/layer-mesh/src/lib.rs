@@ -6,8 +6,8 @@ pub mod repair;
 pub mod shapes;
 
 pub use load::{
-    detect_format, encode_obj, encode_stl_binary, load_mesh, load_mesh_named, load_mesh_with, load_obj,
-    load_stl_ascii, load_stl_binary, LoadError, LoadLimits, MeshFormat,
+    detect_format, encode_obj, encode_stl_binary, load_mesh, load_mesh_named, load_mesh_with,
+    load_obj, load_stl_ascii, load_stl_binary, LoadError, LoadLimits, MeshFormat,
 };
 pub use mesh::{boundary_loops, Mesh, MeshBuilder};
 pub use repair::{

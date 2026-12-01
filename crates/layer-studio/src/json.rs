@@ -127,12 +127,7 @@ impl Value {
 
     /// Build an object from static keys and values.
     pub fn object<const N: usize>(pairs: [(&str, Value); N]) -> Value {
-        Value::Object(
-            pairs
-                .into_iter()
-                .map(|(k, v)| (k.to_string(), v))
-                .collect(),
-        )
+        Value::Object(pairs.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
     }
 
     /// Convenience number that is always finite (returns null otherwise).
@@ -500,9 +495,7 @@ impl<'a> Parser<'a> {
         }
         let s = std::str::from_utf8(&self.bytes[start..self.pos])
             .map_err(|_| JsonError::InvalidNumber(start))?;
-        let v: f64 = s
-            .parse()
-            .map_err(|_| JsonError::InvalidNumber(start))?;
+        let v: f64 = s.parse().map_err(|_| JsonError::InvalidNumber(start))?;
         if !v.is_finite() {
             return Err(JsonError::InvalidNumber(start));
         }
@@ -616,10 +609,7 @@ mod tests {
             parse(r#""\ud83d\ude00""#).unwrap(),
             Value::String("😀".into())
         );
-        assert_eq!(
-            parse("\"héllo\"").unwrap(),
-            Value::String("héllo".into())
-        );
+        assert_eq!(parse("\"héllo\"").unwrap(), Value::String("héllo".into()));
     }
 
     #[test]
@@ -648,17 +638,26 @@ mod tests {
     #[test]
     fn limits_are_enforced() {
         let deep = format!("{}{}", "[".repeat(40), "]".repeat(40));
-        assert!(matches!(
-            parse(&deep),
-            Err(JsonError::Depth(32))
-        ));
+        assert!(matches!(parse(&deep), Err(JsonError::Depth(32))));
         let big = format!("\"{}\"", "a".repeat(100));
         assert!(matches!(
-            parse_with(&big, Limits { max_string: 10, ..Default::default() }),
+            parse_with(
+                &big,
+                Limits {
+                    max_string: 10,
+                    ..Default::default()
+                }
+            ),
             Err(JsonError::TooLarge("string"))
         ));
         assert!(matches!(
-            parse_with("[1,2,3]", Limits { max_nodes: 2, ..Default::default() }),
+            parse_with(
+                "[1,2,3]",
+                Limits {
+                    max_nodes: 2,
+                    ..Default::default()
+                }
+            ),
             Err(JsonError::TooLarge("node count"))
         ));
     }

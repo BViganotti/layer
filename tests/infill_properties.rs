@@ -43,7 +43,11 @@ fn params(pattern: InfillPattern, density: f64, angle: f64, layer: usize) -> Inf
 fn all_patterns_stay_inside_region_and_hole() {
     let region = annulus();
     let polys: Vec<Vec<Vec2>> = region.iter().map(|c| c.points.clone()).collect();
-    for pattern in [InfillPattern::Lines, InfillPattern::Grid, InfillPattern::Gyroid] {
+    for pattern in [
+        InfillPattern::Lines,
+        InfillPattern::Grid,
+        InfillPattern::Gyroid,
+    ] {
         for angle in [0.0, 17.0, 45.0, 90.0, 133.0] {
             let result = generate_infill(&region, params(pattern, 0.25, angle, 3));
             assert!(
@@ -77,7 +81,11 @@ fn all_patterns_stay_inside_region_and_hole() {
 #[test]
 fn density_increases_length() {
     let region = annulus();
-    for pattern in [InfillPattern::Lines, InfillPattern::Grid, InfillPattern::Gyroid] {
+    for pattern in [
+        InfillPattern::Lines,
+        InfillPattern::Grid,
+        InfillPattern::Gyroid,
+    ] {
         let low = generate_infill(&region, params(pattern, 0.1, 0.0, 0));
         let high = generate_infill(&region, params(pattern, 0.3, 0.0, 0));
         assert!(
@@ -132,7 +140,11 @@ fn layer_alternation_changes_angle() {
 #[test]
 fn infill_is_deterministic() {
     let region = annulus();
-    for pattern in [InfillPattern::Lines, InfillPattern::Grid, InfillPattern::Gyroid] {
+    for pattern in [
+        InfillPattern::Lines,
+        InfillPattern::Grid,
+        InfillPattern::Gyroid,
+    ] {
         let a = generate_infill(&region, params(pattern, 0.2, 33.0, 5));
         let b = generate_infill(&region, params(pattern, 0.2, 33.0, 5));
         assert_eq!(a, b, "{pattern:?}");
@@ -142,7 +154,11 @@ fn infill_is_deterministic() {
 #[test]
 fn path_caps_are_enforced() {
     let region = annulus();
-    for pattern in [InfillPattern::Lines, InfillPattern::Grid, InfillPattern::Gyroid] {
+    for pattern in [
+        InfillPattern::Lines,
+        InfillPattern::Grid,
+        InfillPattern::Gyroid,
+    ] {
         let mut p = params(pattern, 0.9, 0.0, 0);
         p.max_paths = 7;
         let r = generate_infill(&region, p);
@@ -169,7 +185,11 @@ fn large_region_is_bounded() {
         Vec2::new(0.0, 300.0),
     ];
     let region = make_contours(&[outer], 1e-9);
-    for pattern in [InfillPattern::Lines, InfillPattern::Grid, InfillPattern::Gyroid] {
+    for pattern in [
+        InfillPattern::Lines,
+        InfillPattern::Grid,
+        InfillPattern::Gyroid,
+    ] {
         let mut p = params(pattern, 1.0, 45.0, 0);
         p.max_paths = 2000;
         let r = generate_infill(&region, p);

@@ -153,11 +153,12 @@ pub fn generate_infill(contours: &[Contour], params: InfillParams) -> InfillResu
         result.truncated = true;
     }
     result.spacing = spacing;
-    let base_angle = params.angle_deg + if params.alternate && params.layer_index % 2 == 1 {
-        90.0
-    } else {
-        0.0
-    };
+    let base_angle = params.angle_deg
+        + if params.alternate && params.layer_index % 2 == 1 {
+            90.0
+        } else {
+            0.0
+        };
     let angle = base_angle.to_radians();
     match params.pattern {
         InfillPattern::Lines => {
@@ -273,7 +274,11 @@ fn scanline_paths(
             let a = rotate(Vec2::new(x0, y), angle);
             let b = rotate(Vec2::new(x1, y), angle);
             out.push(InfillPath {
-                points: if line % 2 == 1 { vec![b, a] } else { vec![a, b] },
+                points: if line % 2 == 1 {
+                    vec![b, a]
+                } else {
+                    vec![a, b]
+                },
                 closed: false,
             });
             if out.len() >= max_paths {
@@ -298,7 +303,12 @@ fn gyroid_field(p: Vec2, k: f64, z: f64, angle: f64) -> f64 {
     sx * cy + sy * kz.cos() + kz.sin() * cx
 }
 
-fn gyroid_paths(contours: &[Contour], params: &InfillParams, spacing: f64, result: &mut InfillResult) {
+fn gyroid_paths(
+    contours: &[Contour],
+    params: &InfillParams,
+    spacing: f64,
+    result: &mut InfillResult,
+) {
     let (lo, hi) = region_bounds(contours);
     let width = hi.x - lo.x;
     let height = hi.y - lo.y;
@@ -335,9 +345,7 @@ fn gyroid_paths(contours: &[Contour], params: &InfillParams, spacing: f64, resul
     }
     let mut segments: Vec<(Vec2, Vec2)> = Vec::new();
     let at = |ix: usize, iy: usize| field[iy * (nx + 1) + ix];
-    let point = |ix: usize, iy: usize| {
-        Vec2::new(lo.x + ix as f64 * cell, lo.y + iy as f64 * cell)
-    };
+    let point = |ix: usize, iy: usize| Vec2::new(lo.x + ix as f64 * cell, lo.y + iy as f64 * cell);
     let interpolate = |p0: Vec2, f0: f64, p1: Vec2, f1: f64| -> Vec2 {
         let denom = f0 - f1;
         if denom.abs() < 1e-15 {
@@ -514,7 +522,10 @@ mod tests {
         }
         // Approximate coverage: total length * spacing should be near area.
         let coverage = r.total_length * r.spacing;
-        assert!((coverage - 400.0).abs() / 400.0 < 0.05, "coverage {coverage}");
+        assert!(
+            (coverage - 400.0).abs() / 400.0 < 0.05,
+            "coverage {coverage}"
+        );
     }
 
     #[test]
@@ -593,7 +604,10 @@ mod tests {
             .iter()
             .filter(|p| (p.points[0].x - p.points[1].x).abs() < 1e-9)
             .count();
-        assert!(horizontal > 0 && vertical > 0, "h {horizontal} v {vertical}");
+        assert!(
+            horizontal > 0 && vertical > 0,
+            "h {horizontal} v {vertical}"
+        );
     }
 
     #[test]
@@ -681,7 +695,11 @@ mod tests {
 
     #[test]
     fn pattern_parse_roundtrip() {
-        for p in [InfillPattern::Lines, InfillPattern::Grid, InfillPattern::Gyroid] {
+        for p in [
+            InfillPattern::Lines,
+            InfillPattern::Grid,
+            InfillPattern::Gyroid,
+        ] {
             assert_eq!(InfillPattern::parse(p.as_str()), Some(p));
         }
         assert_eq!(InfillPattern::parse("nope"), None);

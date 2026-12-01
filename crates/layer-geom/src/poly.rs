@@ -119,11 +119,7 @@ pub fn dedup_points(points: &mut Vec<Vec2>, eps: f64) -> usize {
     }
     let mut out: Vec<Vec2> = Vec::with_capacity(points.len());
     for &p in points.iter() {
-        if out
-            .last()
-            .map(|&q| !q.approx_eq(p, eps))
-            .unwrap_or(true)
-        {
+        if out.last().map(|&q| !q.approx_eq(p, eps)).unwrap_or(true) {
             out.push(p);
         }
     }
@@ -511,8 +507,7 @@ pub fn triangulate(points: &[Vec2]) -> Vec<[usize; 3]> {
                     continue;
                 }
                 let p = points[k];
-                if orient(a, b, p) >= 0.0 && orient(b, c, p) >= 0.0 && orient(c, a, p) >= 0.0
-                {
+                if orient(a, b, p) >= 0.0 && orient(b, c, p) >= 0.0 && orient(c, a, p) >= 0.0 {
                     contains = true;
                     break;
                 }
@@ -550,11 +545,7 @@ pub fn region_spans(y: f64, contours: &[Vec<Vec2>]) -> Vec<(f64, f64)> {
                 a = b;
                 continue;
             }
-            let (lo, hi, dir) = if a.y < b.y {
-                (a, b, 1)
-            } else {
-                (b, a, -1)
-            };
+            let (lo, hi, dir) = if a.y < b.y { (a, b, 1) } else { (b, a, -1) };
             // Half-open interval avoids double counting shared vertices.
             if y >= lo.y && y < hi.y {
                 let t = (y - lo.y) / (hi.y - lo.y);
@@ -762,7 +753,11 @@ mod tests {
 
     #[test]
     fn distance_helpers() {
-        assert!((distance_to_segment(Vec2::new(5.0, 5.0), Vec2::ZERO, Vec2::new(10.0, 0.0)) - 5.0).abs() < 1e-9);
+        assert!(
+            (distance_to_segment(Vec2::new(5.0, 5.0), Vec2::ZERO, Vec2::new(10.0, 0.0)) - 5.0)
+                .abs()
+                < 1e-9
+        );
         let s = square(10.0);
         assert!((distance_to_boundary(Vec2::new(5.0, 5.0), &s) - 5.0).abs() < 1e-9);
     }

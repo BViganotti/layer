@@ -286,8 +286,7 @@ pub fn stitch(segments: &[Segment], tol: f64) -> StitchResult {
     result.loops.sort_by(|a, b| {
         let (a0, a1) = poly::bounds_2d(a);
         let (b0, b1) = poly::bounds_2d(b);
-        a0.x
-            .total_cmp(&b0.x)
+        a0.x.total_cmp(&b0.x)
             .then(a0.y.total_cmp(&b0.y))
             .then(a1.x.total_cmp(&b1.x))
             .then(a1.y.total_cmp(&b1.y))
@@ -457,10 +456,7 @@ pub fn region_is_clean(contours: &[Contour]) -> bool {
             && c.points.iter().all(|p| p.is_finite())
             && poly::count_self_intersections(&c.points, 1) == 0
             && c.area > 0.0
-    }) && contours
-        .iter()
-        .filter(|c| !c.is_hole())
-        .all(|c| c.is_ccw())
+    }) && contours.iter().filter(|c| !c.is_hole()).all(|c| c.is_ccw())
 }
 
 #[cfg(test)]

@@ -234,23 +234,15 @@ pub fn classify_bridges(
         }
         let hspans = spans_at(layer, cy);
         let vspans = vertical_spans_at(layer, cx);
-        let h_bridge = span_has_gap(&hspans, lo.x, hi.x, min_span, max_span)
-            && width <= max_span;
-        let v_bridge = span_has_gap(&vspans, lo.y, hi.y, min_span, max_span)
-            && height <= max_span;
+        let h_bridge = span_has_gap(&hspans, lo.x, hi.x, min_span, max_span) && width <= max_span;
+        let v_bridge = span_has_gap(&vspans, lo.y, hi.y, min_span, max_span) && height <= max_span;
         f.bridge = h_bridge || v_bridge;
     }
 }
 
 /// True if two supported intervals inside `[lo, hi]` enclose a gap that is
 /// short enough to bridge.
-fn span_has_gap(
-    spans: &[(f64, f64)],
-    lo: f64,
-    hi: f64,
-    min_span: f64,
-    max_span: f64,
-) -> bool {
+fn span_has_gap(spans: &[(f64, f64)], lo: f64, hi: f64, min_span: f64, max_span: f64) -> bool {
     if spans.len() < 2 {
         return false;
     }
@@ -295,11 +287,7 @@ fn vertical_spans_at(layer: &Layer, x: f64) -> Vec<(f64, f64)> {
 }
 
 /// Generate supports and bridge paths for a sliced model.
-pub fn generate_supports(
-    mesh: &Mesh,
-    model: &SlicedModel,
-    params: SupportParams,
-) -> SupportPlan {
+pub fn generate_supports(mesh: &Mesh, model: &SlicedModel, params: SupportParams) -> SupportPlan {
     let mut plan = SupportPlan::default();
     if !params.enabled || model.layers.is_empty() {
         return plan;
@@ -375,11 +363,15 @@ pub fn generate_supports(
             while y < hi.y {
                 let support_spans = poly::region_spans(
                     y,
-                    &contours.iter().map(|c| c.points.clone()).collect::<Vec<_>>(),
+                    &contours
+                        .iter()
+                        .map(|c| c.points.clone())
+                        .collect::<Vec<_>>(),
                 );
                 if !support_spans.is_empty() {
                     let part_spans = spans_at(layer, y);
-                    for (x0, x1) in subtract_intervals(&support_spans, &part_spans, params.x_clearance)
+                    for (x0, x1) in
+                        subtract_intervals(&support_spans, &part_spans, params.x_clearance)
                     {
                         if x1 - x0 < 0.1 {
                             continue;
@@ -417,10 +409,7 @@ pub fn generate_supports(
                 .then(a[0].x.total_cmp(&b[0].x))
                 .then(a[1].x.total_cmp(&b[1].x))
         });
-        let length: f64 = paths
-            .iter()
-            .map(|p| p[0].distance(p[1]))
-            .sum::<f64>();
+        let length: f64 = paths.iter().map(|p| p[0].distance(p[1])).sum::<f64>();
         plan.layers.push(SupportLayer {
             layer_index: li,
             paths,

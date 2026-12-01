@@ -2,10 +2,10 @@
 //! watertight, outward, deterministic solids with a conserved approximate
 //! volume. Uses only internal topology checks.
 
+use layer::geom::vec::Vec3;
 use layer::geom::Rng;
 use layer::mesh::repair::{repair, RepairOptions};
 use layer::mesh::{Mesh, MeshBuilder};
-use layer::geom::vec::Vec3;
 
 fn damaged(mut mesh: Mesh, rng: &mut Rng) -> Mesh {
     let n = mesh.triangles.len();
@@ -71,12 +71,19 @@ fn damaged_closed_meshes_repair_watertight() {
             let mut twin = mesh.clone();
             let report = repair(&mut mesh, RepairOptions::default());
             repair(&mut twin, RepairOptions::default());
-            assert_eq!(serialize(&mesh), serialize(&twin), "case {case} trial {trial}: not deterministic");
+            assert_eq!(
+                serialize(&mesh),
+                serialize(&twin),
+                "case {case} trial {trial}: not deterministic"
+            );
             assert!(
                 mesh.is_watertight(),
                 "case {case} trial {trial}: not watertight ({report:?})"
             );
-            assert!(mesh.is_manifold(), "case {case} trial {trial}: non-manifold");
+            assert!(
+                mesh.is_manifold(),
+                "case {case} trial {trial}: non-manifold"
+            );
             assert!(mesh.signed_volume() > 0.0, "case {case}: inward volume");
             assert!(report.filled_holes > 0, "case {case}: no hole filled");
             let after = mesh.volume();
@@ -98,7 +105,11 @@ fn damaged_closed_meshes_repair_watertight() {
 
 #[test]
 fn builder_welds_soup_and_preserves_volume() {
-    for base in [Mesh::cube(10.0), Mesh::sphere(8.0, 8, 12), Mesh::cylinder(5.0, 12.0, 20)] {
+    for base in [
+        Mesh::cube(10.0),
+        Mesh::sphere(8.0, 8, 12),
+        Mesh::cylinder(5.0, 12.0, 20),
+    ] {
         let mut builder = MeshBuilder::new();
         for t in &base.triangles {
             let pts = [
@@ -120,7 +131,11 @@ fn repair_never_panics_on_degenerate_input() {
     let mut cases = Vec::new();
     cases.push(Mesh::new(vec![Vec3::ZERO], vec![]));
     cases.push(Mesh::new(
-        vec![Vec3::ZERO, Vec3::new(1.0, 0.0, 0.0), Vec3::new(0.0, 1.0, 0.0)],
+        vec![
+            Vec3::ZERO,
+            Vec3::new(1.0, 0.0, 0.0),
+            Vec3::new(0.0, 1.0, 0.0),
+        ],
         vec![[0, 0, 1], [0, 1, 2], [2, 1, 0]],
     ));
     let mut m = Mesh::cube(1.0);
@@ -130,6 +145,9 @@ fn repair_never_panics_on_degenerate_input() {
     for mut c in cases {
         let r = repair(&mut c, RepairOptions::default());
         let _ = r.summary();
-        assert!(c.triangles.iter().all(|t| t.iter().all(|&i| (i as usize) < c.vertices.len())));
+        assert!(c
+            .triangles
+            .iter()
+            .all(|t| t.iter().all(|&i| (i as usize) < c.vertices.len())));
     }
 }
