@@ -77,6 +77,8 @@ pub struct Simulation {
     pub mass_g: f64,
     pub max_feedrate_used: f64,
     pub bounds: Aabb,
+    /// Bounds reached by extrusion moves only (the printed model envelope).
+    pub extrusion_bounds: Aabb,
     pub layers: Vec<LayerSimulation>,
     pub out_of_bounds: usize,
     pub warnings: Vec<String>,
@@ -141,6 +143,7 @@ pub fn move_duration(distance: f64, feed_mm_s: f64, acceleration: f64) -> f64 {
 pub fn simulate(program: &Program, options: SimOptions) -> Simulation {
     let mut sim = Simulation {
         bounds: program.bounds,
+        extrusion_bounds: Aabb::EMPTY,
         filament_length: program.extruded_length,
         extrusion_length: program.extrusion_path,
         travel_length: program.travel_path,
@@ -196,7 +199,11 @@ pub fn simulate(program: &Program, options: SimOptions) -> Simulation {
         };
         sim.total_time_s += time;
         match mv.kind {
-            MoveKind::Extrude => sim.extrusion_time_s += time,
+            MoveKind::Extrude => {
+                sim.extrusion_time_s += time;
+                sim.extrusion_bounds.expand(mv.start);
+                sim.extrusion_bounds.expand(mv.end);
+            }
             MoveKind::Travel => sim.travel_time_s += time,
             MoveKind::Retract | MoveKind::Prime => sim.travel_time_s += time,
         }
@@ -348,6 +355,16 @@ mod tests {
         let sim = simulate_for_printer(&p, printer, 1.24);
         assert_eq!(sim.out_of_bounds, 0);
         assert!(sim.within_bounds(printer));
+    }
+
+    #[test]
+    fn extrusion_bounds_exclude_travel() {
+        let g = "G90\nM83\nG1 Z0.2 F600\nG1 X10 E1 F600\nG1 Z20 F600\n";
+        let p = parse_gcode(g).unwrap();
+        let sim = simulate(&p, SimOptions::default());
+        assert!((sim.bounds.max.z - 20.0).abs() < 1e-6);
+        assert!((sim.extrusion_bounds.max.z - 0.2).abs() < 1e-6);
+        assert!((sim.extrusion_bounds.max.x - 10.0).abs() < 1e-6);
     }
 
     #[test]

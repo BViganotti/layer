@@ -461,7 +461,10 @@ pub fn write_gcode(layers: &[LayerPaths], settings: &GcodeSettings) -> WriteResu
     st.line("M140 S0 ; bed off");
     st.line("M107 ; fan off");
     st.line("G91 ; relative moves");
-    st.line(&format!("G1 Z{:.1} F{:.0}", 10.0, settings.z_speed * 60.0));
+    let lift = (printer.build_z - st.last_layer_z - 0.5).clamp(0.0, 10.0);
+    if lift > 0.01 {
+        st.line(&format!("G1 Z{:.1} F{:.0}", lift, settings.z_speed * 60.0));
+    }
     st.line("G90 ; absolute moves");
     st.line("M84 ; steppers off");
     st.stats.filament_length = st.stats.extrusion_volume / area;
