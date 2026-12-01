@@ -10,6 +10,10 @@ pub struct SliceSettings {
     pub layer_height: f64,
     pub first_layer_height: f64,
     pub line_width: f64,
+    pub rotation_x_deg: f64,
+    pub rotation_y_deg: f64,
+    pub rotation_z_deg: f64,
+    pub scale_percent: f64,
     pub wall_count: usize,
     pub top_layers: usize,
     pub bottom_layers: usize,
@@ -52,6 +56,10 @@ impl SliceSettings {
             layer_height: 0.2,
             first_layer_height: 0.2,
             line_width: (printer.nozzle_diameter * 1.125).clamp(0.2, 2.0),
+            rotation_x_deg: 0.0,
+            rotation_y_deg: 0.0,
+            rotation_z_deg: 0.0,
+            scale_percent: 100.0,
             wall_count: 2,
             top_layers: 3,
             bottom_layers: 3,
@@ -101,6 +109,18 @@ impl SliceSettings {
         }
         if !(0.1..=3.0).contains(&self.line_width) || !self.line_width.is_finite() {
             return Err("line width must be between 0.1 and 3 mm".into());
+        }
+        for (name, v) in [
+            ("X rotation", self.rotation_x_deg),
+            ("Y rotation", self.rotation_y_deg),
+            ("Z rotation", self.rotation_z_deg),
+        ] {
+            if !v.is_finite() || v.abs() > 360.0 {
+                return Err(format!("{name} must be between -360 and 360 degrees"));
+            }
+        }
+        if !(10.0..=1000.0).contains(&self.scale_percent) || !self.scale_percent.is_finite() {
+            return Err("scale must be between 10 and 1000 percent".into());
         }
         if self.wall_count > 8 {
             return Err("wall count must be at most 8".into());
@@ -171,6 +191,10 @@ impl SliceSettings {
         self.layer_height.is_finite()
             && self.first_layer_height.is_finite()
             && self.line_width.is_finite()
+            && self.rotation_x_deg.is_finite()
+            && self.rotation_y_deg.is_finite()
+            && self.rotation_z_deg.is_finite()
+            && self.scale_percent.is_finite()
             && self.infill_density.is_finite()
             && self.infill_angle_deg.is_finite()
             && self.support_angle_deg.is_finite()
@@ -245,6 +269,23 @@ mod tests {
         assert!(s.validate().is_err());
         let mut s = base;
         s.max_layers = 0;
+        assert!(s.validate().is_err());
+    }
+
+    #[test]
+    fn transform_settings_validate() {
+        let mut s = SliceSettings::default();
+        assert_eq!(s.rotation_x_deg, 0.0);
+        assert_eq!(s.scale_percent, 100.0);
+        s.rotation_z_deg = 90.0;
+        s.scale_percent = 50.0;
+        s.validate().unwrap();
+        s.rotation_x_deg = 400.0;
+        assert!(s.validate().is_err());
+        s.rotation_x_deg = 0.0;
+        s.scale_percent = 5.0;
+        assert!(s.validate().is_err());
+        s.scale_percent = f64::NAN;
         assert!(s.validate().is_err());
     }
 
