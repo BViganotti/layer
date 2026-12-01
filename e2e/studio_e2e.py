@@ -166,6 +166,18 @@ def main() -> int:
             page.screenshot(path=str(ROOT / "e2e" / "studio-gcode.png"))
             print("gcode: ok", flush=True)
 
+            # Export the repaired mesh.
+            with page.expect_download(timeout=30000) as mesh_dl:
+                page.click("#exportStl")
+            mesh_file = ROOT / "e2e" / "exported.stl"
+            mesh_dl.value.save_as(str(mesh_file))
+            assert mesh_file.stat().st_size > 100
+            # STL header plus triangle count is at offset 80.
+            raw = mesh_file.read_bytes()
+            assert raw[80:84] != b"\x00\x00\x00\x00"
+            mesh_file.unlink()
+            print("export: ok", flush=True)
+
             # Download the generated program.
             print("download: starting", flush=True)
             with page.expect_download(timeout=30000) as dl_info:
