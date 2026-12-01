@@ -1,0 +1,11 @@
+[package]
+name = "layer-mesh"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "STL/OBJ loading, topology repair and volume analysis for Layer"
+
+[dependencies]
+layer-geom.workspace = true

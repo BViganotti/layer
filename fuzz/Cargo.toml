@@ -1,0 +1,19 @@
+[package]
+name = "layer-fuzz"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish = false
+description = "Deterministic malformed-input fuzz harness for Layer (std only)"
+
+[dependencies]
+layer-geom.workspace = true
+layer-mesh.workspace = true
+layer-gcode.workspace = true
+layer-engine.workspace = true
+
+[[bin]]
+name = "layer-fuzz"
+path = "src/main.rs"

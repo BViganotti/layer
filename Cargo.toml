@@ -1,0 +1,57 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/layer-geom",
+    "crates/layer-mesh",
+    "crates/layer-slice",
+    "crates/layer-fill",
+    "crates/layer-gcode",
+    "crates/layer-engine",
+    "crates/layer-studio",
+    "fuzz",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+authors = ["Layer contributors"]
+repository = "https://github.com/BViganotti/layer"
+
+[workspace.dependencies]
+layer-geom = { path = "crates/layer-geom" }
+layer-mesh = { path = "crates/layer-mesh" }
+layer-slice = { path = "crates/layer-slice" }
+layer-fill = { path = "crates/layer-fill" }
+layer-gcode = { path = "crates/layer-gcode" }
+layer-engine = { path = "crates/layer-engine" }
+layer-studio = { path = "crates/layer-studio" }
+
+[package]
+name = "layer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Layer: a local browser 3D-printing slicer and print simulator"
+
+[dependencies]
+layer-geom.workspace = true
+layer-mesh.workspace = true
+layer-slice.workspace = true
+layer-fill.workspace = true
+layer-gcode.workspace = true
+layer-engine.workspace = true
+layer-studio.workspace = true
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+panic = "abort"
+codegen-units = 1
+
+[profile.bench]
+opt-level = 3

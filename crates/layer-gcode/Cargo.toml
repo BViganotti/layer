@@ -1,0 +1,11 @@
+[package]
+name = "layer-gcode"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "G-code writer, parser, printer profiles and print simulator for Layer"
+
+[dependencies]
+layer-geom.workspace = true

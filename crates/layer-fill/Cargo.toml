@@ -1,0 +1,12 @@
+[package]
+name = "layer-fill"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Infill patterns, overhang detection, supports and bridges for Layer"
+
+[dependencies]
+layer-geom.workspace = true
+layer-slice.workspace = true

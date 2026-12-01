@@ -1,0 +1,12 @@
+[package]
+name = "layer-slice"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Plane slicing, contour stitching, nesting and polygon offsetting for Layer"
+
+[dependencies]
+layer-geom.workspace = true
+layer-mesh.workspace = true
