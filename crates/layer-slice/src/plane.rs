@@ -360,6 +360,21 @@ pub fn slice_mesh(mesh: &Mesh, params: SliceParams) -> Result<SlicedModel, Slice
             build_contours(&segments, params.tolerance, params.min_contour_area);
         open_chains += open;
         dropped_contours += dropped;
+        // Resolve any self-intersections introduced by coincident geometry or
+        // numerical stitching. The zero offset only cleans; it does not move
+        // the boundary.
+        let contours = if contours.is_empty() {
+            contours
+        } else {
+            let opts = crate::offset::OffsetOptions {
+                tolerance: params.tolerance.max(1e-8),
+                min_area: params.min_contour_area,
+                ..Default::default()
+            };
+            let cleaned = crate::offset::clean_contours(&contours, &opts);
+            dropped_contours += contours.len().saturating_sub(cleaned.contours.len());
+            cleaned.contours
+        };
         layers.push(Layer {
             index,
             z,
