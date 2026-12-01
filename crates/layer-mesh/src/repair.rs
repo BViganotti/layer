@@ -423,6 +423,13 @@ fn fill_one_hole(mesh: &mut Mesh, ids: &[u32]) -> usize {
     if n < 3 || n > mesh.vertices.len() {
         return 0;
     }
+    // A loop that revisits a vertex (a figure-eight or two holes touching at a
+    // vertex) cannot be filled with a simple fan without creating a
+    // non-manifold edge. Leave it open and let the report explain.
+    let mut seen = HashSet::with_capacity(n);
+    if ids.iter().any(|id| !seen.insert(*id)) {
+        return 0;
+    }
     // Reverse the directed boundary loop; that is the orientation the missing
     // surface must have.
     let pts3: Vec<Vec3> = ids.iter().rev().map(|&i| mesh.vertices[i as usize]).collect();
