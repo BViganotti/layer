@@ -1,7 +1,5 @@
-//! STL/OBJ mesh loading, repair and analysis.
+//! STL/OBJ mesh loading, topology repair and volume analysis.
 
-pub mod load;
 pub mod mesh;
 
-pub use load::{load_mesh, MeshFormat, LoadError, LoadLimits};
-pub use mesh::Mesh;
+pub use mesh::{boundary_loops, Mesh, MeshBuilder};
