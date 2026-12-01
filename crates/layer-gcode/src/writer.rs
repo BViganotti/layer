@@ -437,8 +437,13 @@ pub fn write_gcode(layers: &[LayerPaths], settings: &GcodeSettings) -> WriteResu
                 st.observe(p, layer.z, &printer);
                 last = p;
             }
-            st.x = path.points.last().copied().unwrap_or(start).x;
-            st.y = path.points.last().copied().unwrap_or(start).y;
+            let final_point = if path.closed {
+                path.points[0]
+            } else {
+                path.points.last().copied().unwrap_or(start)
+            };
+            st.x = final_point.x;
+            st.y = final_point.y;
             st.stats.path_length += length;
             st.stats.extrusion_volume += volume;
             st.stats.path_count += 1;
@@ -629,6 +634,48 @@ mod tests {
             assert_eq!(PathRole::parse(r.as_str()), Some(r));
         }
         assert_eq!(PathRole::parse("bogus"), None);
+    }
+
+    #[test]
+    fn closed_path_exit_is_its_start() {
+        let mut layer = LayerPaths::new(0, 0.2);
+        layer.paths.push(Toolpath::new(
+            vec![
+                Vec2::new(20.0, 20.0),
+                Vec2::new(30.0, 20.0),
+                Vec2::new(30.0, 30.0),
+                Vec2::new(20.0, 30.0),
+            ],
+            true,
+            PathRole::Perimeter,
+            0.45,
+            0.2,
+            40.0,
+        ));
+        // This path starts 2 mm from the closed path's start but far from its
+        // last explicit vertex; the writer must not think a long travel is
+        // required and must not add a second retraction.
+        layer.paths.push(Toolpath::new(
+            vec![Vec2::new(22.0, 20.0), Vec2::new(24.0, 20.0)],
+            false,
+            PathRole::Infill,
+            0.45,
+            0.2,
+            40.0,
+        ));
+        let mut settings = GcodeSettings::default();
+        settings.retract_threshold = 5.0;
+        settings.retraction_length = 1.0;
+        let r = write_gcode(&[layer], &settings);
+        // One retraction before the first path and one in the footer; the
+        // short travel between the closed path and its neighbour must not add
+        // a third.
+        let retracts = r
+            .gcode
+            .lines()
+            .filter(|l| l.starts_with("G1 E-"))
+            .count();
+        assert_eq!(retracts, 2, "unexpected extra retraction\n{}", r.gcode);
     }
 
     #[test]
