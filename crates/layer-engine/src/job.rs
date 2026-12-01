@@ -250,6 +250,21 @@ fn run_job_inner<F: FnMut(u8, &str)>(
         push_warning(&mut warnings, w.clone());
     }
 
+    // User transform: uniform scale, then X/Y/Z rotations. Translation to the
+    // bed happens afterwards so the transformed bounds are what must fit.
+    if (settings.scale_percent - 100.0).abs() > 1e-9 {
+        mesh.scale_uniform(settings.scale_percent / 100.0);
+    }
+    if settings.rotation_x_deg.abs() > 1e-9 {
+        mesh.rotate_x(settings.rotation_x_deg.to_radians());
+    }
+    if settings.rotation_y_deg.abs() > 1e-9 {
+        mesh.rotate_y(settings.rotation_y_deg.to_radians());
+    }
+    if settings.rotation_z_deg.abs() > 1e-9 {
+        mesh.rotate_z(settings.rotation_z_deg.to_radians());
+    }
+
     // Position the model: XY centre on the bed when requested, Z min at zero.
     let raw = mesh.bounds();
     if raw.is_empty() {
@@ -911,6 +926,43 @@ mod tests {
         let mut s = SliceSettings::for_printer(PrinterProfile::VORON_02);
         s.layer_height = 0.5;
         let e = run_job(Mesh::cube(300.0), s).unwrap_err();
+        assert!(matches!(e, JobError::DoesNotFit(_)));
+    }
+
+    #[test]
+    fn transforms_are_applied_before_placement() {
+        let mut s = SliceSettings::default();
+        s.layer_height = 0.4;
+        s.first_layer_height = 0.4;
+        s.rotation_z_deg = 90.0;
+        s.scale_percent = 50.0;
+        let mut boxed = Mesh::box_mesh(
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(20.0, 10.0, 8.0),
+        );
+        let original_volume = boxed.volume();
+        boxed.rotate_z(90.0f64.to_radians());
+        boxed.scale_uniform(0.5);
+        let expected = boxed.volume();
+        let job = run_job(
+            Mesh::box_mesh(Vec3::new(0.0, 0.0, 0.0), Vec3::new(20.0, 10.0, 8.0)),
+            s,
+        )
+        .unwrap();
+        assert!((job.analysis.mesh_volume - expected).abs() < 1e-6);
+        assert!((job.analysis.mesh_volume - original_volume / 8.0).abs() < 1e-6);
+        let size = job.mesh_stats.bounds.size();
+        assert!((size.x - 5.0).abs() < 1e-6, "{size:?}");
+        assert!((size.y - 10.0).abs() < 1e-6, "{size:?}");
+        assert!((size.z - 4.0).abs() < 1e-6, "{size:?}");
+        assert_eq!(job.analysis.out_of_bounds, 0);
+    }
+
+    #[test]
+    fn scaled_up_model_must_fit() {
+        let mut s = SliceSettings::for_printer(PrinterProfile::VORON_02);
+        s.scale_percent = 400.0;
+        let e = run_job(Mesh::cube(60.0), s).unwrap_err();
         assert!(matches!(e, JobError::DoesNotFit(_)));
     }
 
