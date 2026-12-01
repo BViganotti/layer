@@ -383,7 +383,15 @@ fn parse_line(
     if words.is_empty() {
         return Ok(());
     }
-    let cmd = words[0];
+    // An optional leading N word is a line number, not a command.
+    let mut start = 0usize;
+    if words[start].letter == 'N' {
+        start = 1;
+    }
+    if start >= words.len() {
+        return Ok(());
+    }
+    let cmd = words[start];
     let Some(cmd_val) = cmd.value else {
         return Err(ParseError::InvalidCommand(line_no));
     };
@@ -391,7 +399,7 @@ fn parse_line(
     if !code.is_finite() {
         return Err(ParseError::InvalidCommand(line_no));
     }
-    let params = &words[1..];
+    let params = &words[start + 1..];
     let get = |letter: char| -> Option<Word<'_>> {
         params.iter().copied().find(|w| w.letter == letter)
     };
