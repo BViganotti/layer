@@ -9,4 +9,5 @@ description = "Infill patterns, overhang detection, supports and bridges for Lay
 
 [dependencies]
 layer-geom.workspace = true
+layer-mesh.workspace = true
 layer-slice.workspace = true
