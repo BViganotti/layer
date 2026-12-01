@@ -135,10 +135,9 @@ pub fn detect_format(data: &[u8], limits: LoadLimits) -> Result<MeshFormat, Load
     }
     if data.len() >= 84 {
         let count = u32::from_le_bytes([data[80], data[81], data[82], data[83]]) as u64;
-        if count > 0
-            && count <= limits.max_triangles as u64
-            && 84u64 + count * 50 == data.len() as u64
-        {
+        if count > 0 && 84u64 + count * 50 == data.len() as u64 {
+            // Exact size proves the container. The loader then reports a
+            // TooLarge error if the count exceeds the configured limit.
             return Ok(MeshFormat::StlBinary);
         }
     }
