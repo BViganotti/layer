@@ -188,6 +188,18 @@ impl From<u32> for Value {
     }
 }
 
+impl From<u64> for Value {
+    fn from(v: u64) -> Value {
+        Value::number(v as f64)
+    }
+}
+
+impl From<u8> for Value {
+    fn from(v: u8) -> Value {
+        Value::number(v as f64)
+    }
+}
+
 impl From<Vec<Value>> for Value {
     fn from(v: Vec<Value>) -> Value {
         Value::Array(v)
