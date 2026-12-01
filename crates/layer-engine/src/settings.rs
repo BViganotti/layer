@@ -40,6 +40,7 @@ pub struct SliceSettings {
     pub retraction_length: f64,
     pub retraction_speed: f64,
     pub center_on_bed: bool,
+    pub optimize_travel: bool,
     pub max_layers: usize,
 }
 
@@ -86,6 +87,7 @@ impl SliceSettings {
             retraction_length: printer.retraction_length,
             retraction_speed: printer.retraction_speed,
             center_on_bed: true,
+            optimize_travel: true,
             max_layers: 20_000,
         }
     }

@@ -567,6 +567,9 @@ fn run_job_inner<F: FnMut(u8, &str)>(
 
         let pct = 35 + ((50.0 * index as f64 / n_layers.max(1) as f64) as u8).min(50);
         progress(pct, "generating toolpaths");
+        if settings.optimize_travel && paths.len() > 1 {
+            paths = order_paths(paths, Vec2::ZERO);
+        }
         job_layers.push(JobLayer {
             index,
             z: layer.z_top,
@@ -766,6 +769,109 @@ fn run_job_inner<F: FnMut(u8, &str)>(
             parse_simulate_ms,
         },
     })
+}
+
+/// Order paths within each role group by a greedy nearest-neighbour walk.
+/// This reduces travel without mixing print roles (skirts stay first, supports
+/// stay after the part). A candidate order is accepted only when its measured
+/// travel cost is lower than the generation order, so optimization can never
+/// make travel worse. Ties keep the generation order.
+fn order_paths(paths: Vec<Toolpath>, start: Vec2) -> Vec<Toolpath> {
+    if paths.len() > 1500 {
+        return paths;
+    }
+    const ROLES: [PathRole; 7] = [
+        PathRole::Skirt,
+        PathRole::Brim,
+        PathRole::Perimeter,
+        PathRole::SolidInfill,
+        PathRole::Infill,
+        PathRole::Support,
+        PathRole::Bridge,
+    ];
+    let mut groups: Vec<Vec<Toolpath>> = Vec::with_capacity(ROLES.len());
+    for role in ROLES {
+        let mut group: Vec<Toolpath> = Vec::new();
+        for p in &paths {
+            if p.role == role {
+                group.push(p.clone());
+            }
+        }
+        groups.push(group);
+    }
+    let mut out = Vec::with_capacity(paths.len());
+    let mut pos = start;
+    for group in groups {
+        if group.is_empty() {
+            continue;
+        }
+        let (original_cost, original_end) = group_travel(&group, pos);
+        let (candidate, candidate_cost, candidate_end) = nearest_order(group.clone(), pos);
+        if candidate_cost + 1e-9 < original_cost {
+            pos = candidate_end;
+            out.extend(candidate);
+        } else {
+            pos = original_end;
+            out.extend(group);
+        }
+    }
+    out
+}
+
+fn path_entry(p: &Toolpath) -> Vec2 {
+    p.points[0]
+}
+
+fn path_exit(p: &Toolpath) -> Vec2 {
+    if p.closed {
+        p.points[0]
+    } else {
+        *p.points.last().unwrap_or(&p.points[0])
+    }
+}
+
+fn group_travel(paths: &[Toolpath], mut pos: Vec2) -> (f64, Vec2) {
+    let mut cost = 0.0;
+    for p in paths {
+        cost += pos.distance(path_entry(p));
+        pos = path_exit(p);
+    }
+    (cost, pos)
+}
+
+fn nearest_order(mut remaining: Vec<Toolpath>, mut pos: Vec2) -> (Vec<Toolpath>, f64, Vec2) {
+    let mut out = Vec::with_capacity(remaining.len());
+    let mut cost = 0.0;
+    while !remaining.is_empty() {
+        let mut best = 0usize;
+        let mut best_entry = f64::INFINITY;
+        let mut reverse = false;
+        for (i, p) in remaining.iter().enumerate() {
+            let first = p.points[0];
+            let last = *p.points.last().unwrap_or(&first);
+            let candidates = if p.closed {
+                [(first, first, false), (last, last, true)]
+            } else {
+                [(first, last, false), (last, first, true)]
+            };
+            for (entry, _exit, rev) in candidates {
+                let d = pos.distance(entry);
+                if d < best_entry - 1e-12 {
+                    best_entry = d;
+                    best = i;
+                    reverse = rev;
+                }
+            }
+        }
+        let mut p = remaining.remove(best);
+        if reverse && p.points.len() > 1 {
+            p.points.reverse();
+        }
+        cost += pos.distance(path_entry(&p));
+        pos = path_exit(&p);
+        out.push(p);
+    }
+    (out, cost, pos)
 }
 
 fn hash_slices(model: &SlicedModel) -> u64 {
@@ -1025,6 +1131,29 @@ mod tests {
         let job = cube_job(s);
         assert!(job.analysis.infill_length > 0.0);
         assert_eq!(job.analysis.out_of_bounds, 0);
+    }
+
+    #[test]
+    fn travel_ordering_does_not_cost_travel() {
+        let mut base = SliceSettings::default();
+        base.layer_height = 0.4;
+        base.first_layer_height = 0.4;
+        base.infill_density = 0.25;
+        base.skirt_loops = 1;
+        base.optimize_travel = false;
+        let a = run_job(Mesh::cube(20.0), base).unwrap();
+        base.optimize_travel = true;
+        let b = run_job(Mesh::cube(20.0), base).unwrap();
+        assert_eq!(a.analysis.path_count, b.analysis.path_count);
+        assert!((a.analysis.extrusion_volume - b.analysis.extrusion_volume).abs() < 1e-9);
+        assert!(
+            b.analysis.travel_length <= a.analysis.travel_length + 1e-6,
+            "ordered {} vs unordered {}",
+            b.analysis.travel_length,
+            a.analysis.travel_length
+        );
+        assert_eq!(a.analysis.slice_hash, b.analysis.slice_hash);
+        assert_ne!(a.analysis.gcode_hash, b.analysis.gcode_hash);
     }
 
     #[test]
