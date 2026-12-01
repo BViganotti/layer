@@ -58,7 +58,7 @@ fn example_gcode_round_trips_and_hash_is_stable() {
     let bytes = std::fs::read(examples_dir().join("gcode/cube-20mm.gcode")).unwrap();
     let hash = fnv1a(&bytes);
     assert_eq!(
-        hash, 0x5319_6183_8ec7_19ed,
+        hash, 0xacd7_6318_62cb_10a9,
         "example G-code changed; regenerate examples and update docs"
     );
     let text = std::str::from_utf8(&bytes).unwrap();

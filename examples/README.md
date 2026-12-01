@@ -27,7 +27,7 @@ Studio with **Open model** or POST them to `/api/mesh`.
 - 0.4 mm layers (50 layers), 2 walls, 2 top/bottom solid layers
 - 20% lines infill at 45°, one skirt loop
 - supports off
-- deterministic hash `531961838ec719ed` (FNV-1a 64 of the file)
+- deterministic hash `acd7631862cb10a9` (FNV-1a 64 of the file)
 
 It can be inspected, parsed by `layer-gcode`, or simulated. It is a slicer
 output, not a vendor printer profile: verify G-code on your own machine before
