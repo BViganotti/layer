@@ -1,7 +1,5 @@
 //! End-to-end pipeline acceptance checks shared by the project report.
 
-use layer::engine::{run_job, SliceSettings};
-use layer::gcode::profile::PrinterProfile;
 use layer::mesh::Mesh;
 
 #[test]
