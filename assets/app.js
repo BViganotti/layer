@@ -354,21 +354,34 @@
     $("download").disabled = !api.gcodeText;
   }
 
+  async function saveBlob(r, filename, label) {
+    var blob = await r.blob();
+    var a = document.createElement("a");
+    var url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast(label + " downloaded");
+  }
+
   async function downloadGcode() {
     try {
       var r = await request("/api/gcode?download=1");
-      var blob = await r.blob();
-      var a = document.createElement("a");
-      var url = URL.createObjectURL(blob);
-      a.href = url;
-      a.download = "layer-print.gcode";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      toast("G-code downloaded");
+      await saveBlob(r, "layer-print.gcode", "G-code");
     } catch (e) {
       toast("download: " + e.message, true);
+    }
+  }
+
+  async function downloadExport(kind) {
+    try {
+      var r = await request("/api/export/" + kind);
+      await saveBlob(r, "layer-model." + kind, kind.toUpperCase() + " mesh");
+    } catch (e) {
+      toast("export: " + e.message, true);
     }
   }
 
@@ -435,6 +448,8 @@
     api.gcodeLoaded = false;
     api.gcodeText = "";
     $("download").disabled = false;
+    $("exportStl").disabled = false;
+    $("exportObj").disabled = false;
     if (document.getElementById("viewGcode").classList.contains("active")) loadGcode();
   }
 
@@ -612,6 +627,8 @@
     });
     $("play").addEventListener("click", togglePlay);
     $("download").addEventListener("click", downloadGcode);
+    $("exportStl").addEventListener("click", function () { downloadExport("stl"); });
+    $("exportObj").addEventListener("click", function () { downloadExport("obj"); });
     $("gcodeSearch").addEventListener("input", function () {
       if (api.gcodeLoaded) renderGcode();
     });
