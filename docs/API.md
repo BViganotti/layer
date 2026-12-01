@@ -106,6 +106,10 @@ Settings JSON uses camelCase:
 | `layerHeight` | number | 0.04–1.2 mm |
 | `firstLayerHeight` | number | 0.04–1.2 mm |
 | `lineWidth` | number | 0.1–3 mm, clamped to 0.8–1.6 × nozzle in use |
+| `rotationXDeg` | number | −360 to 360, applied before placement |
+| `rotationYDeg` | number | −360 to 360 |
+| `rotationZDeg` | number | −360 to 360 |
+| `scalePercent` | number | 10–1000, uniform |
 | `wallCount` | int | 0–8 |
 | `topLayers` / `bottomLayers` | int | 0–50 |
 | `infillDensity` | number | 0–1 |

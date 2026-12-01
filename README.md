@@ -17,6 +17,8 @@ print. The workbench is an original, dependency-free Studio served only on
 - **Repair** — position welding, degenerate/duplicate face removal, consistent
   orientation, non-manifold fin removal, boundary-loop hole filling, and
   watertight/manifold reporting.
+- **Placement** — uniform scale and X/Y/Z rotation applied before the model is
+  centred on the bed and checked against the printer envelope.
 - **Slicing** — plane/triangle intersection at layer mid-heights, directed
   segment stitching, nesting depth, holes, deterministic ordering, and a second
   exact arrangement cleanup pass.

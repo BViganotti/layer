@@ -13,8 +13,9 @@ the code that produces it.
 - No accounts, databases, cloud sync, telemetry, or network features. The
   Studio binds to `127.0.0.1` and is token protected.
 - No tree supports, no variable-density/organic supports, no sequential
-  printing, no multi-part plate arrangement, and no mesh rotation UI. The model
-  is translated to the bed (and optionally centred) but not rotated or scaled.
+  printing, and no multi-part plate arrangement. A model can be uniformly
+  scaled and rotated (X/Y/Z) before it is translated to the bed; there is no
+  non-uniform scale or per-part transform.
 - No arcs in output. G-code input arcs (`G2`/`G3`) are rejected rather than
   approximated, because silent arc-linearisation changes the toolpath.
 
