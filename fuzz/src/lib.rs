@@ -15,6 +15,7 @@ pub struct FuzzStats {
     pub total: usize,
     pub mesh_cases: usize,
     pub gcode_cases: usize,
+    pub json_cases: usize,
     pub error_cases: usize,
     pub accepted_cases: usize,
     pub panics: usize,
@@ -234,6 +235,59 @@ pub fn run(seed: u64, count: usize) -> FuzzStats {
             }
         };
         match outcome {
+            Ok(true) => stats.accepted_cases += 1,
+            Ok(false) => stats.error_cases += 1,
+            Err(_) => stats.panics += 1,
+        }
+    }
+    stats
+}
+
+/// Malformed JSON/settings corpus. The Studio must reject bad request bodies
+/// without panicking; unknown-but-valid JSON is accepted by the settings layer.
+pub fn run_json(seed: u64, count: usize) -> FuzzStats {
+    use layer_studio::json::{parse_with, Limits};
+    let mut stats = FuzzStats {
+        seed,
+        ..Default::default()
+    };
+    let mut rng = Rng::new(seed.max(1));
+    let valid = r#"{"layerHeight":0.2,"wallCount":2,"infillPattern":"lines","supportEnabled":false}"#;
+    for i in 0..count {
+        stats.total += 1;
+        stats.json_cases += 1;
+        let text = match i % 8 {
+            0 => {
+                let mut s = valid.to_string();
+                let cut = rng.below(valid.len() as u32) as usize;
+                s.truncate(cut);
+                s
+            }
+            1 => format!("{{\"layerHeight\":{}}}", "9".repeat(400)),
+            2 => "{\"a\":1,\"a\":2}".to_string(),
+            3 => format!("{}{}", "[".repeat(40), "]".repeat(40)),
+            4 => "{\"s\":\"\\x\"}".to_string(),
+            5 => "{\"n\":NaN}".to_string(),
+            6 => "{\"n\":1e999}".to_string(),
+            _ => {
+                let len = rng.below(512) as usize;
+                let mut s = String::with_capacity(len);
+                for _ in 0..len {
+                    s.push((rng.below(128) as u8) as char);
+                }
+                s
+            }
+        };
+        let out = std::panic::catch_unwind(|| {
+            let limits = Limits {
+                max_input: 4096,
+                max_string: 256,
+                max_depth: 16,
+                ..Default::default()
+            };
+            parse_with(&text, limits).is_ok()
+        });
+        match out {
             Ok(true) => stats.accepted_cases += 1,
             Ok(false) => stats.error_cases += 1,
             Err(_) => stats.panics += 1,

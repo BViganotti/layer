@@ -64,6 +64,7 @@ dependencies = [
  "layer-gcode",
  "layer-geom",
  "layer-mesh",
+ "layer-studio",
 ]
 
 [[package]]

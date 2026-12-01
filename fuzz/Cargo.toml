@@ -13,6 +13,7 @@ layer-geom.workspace = true
 layer-mesh.workspace = true
 layer-gcode.workspace = true
 layer-engine.workspace = true
+layer-studio.workspace = true
 
 [[bin]]
 name = "layer-fuzz"
