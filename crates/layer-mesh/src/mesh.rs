@@ -294,6 +294,37 @@ impl Mesh {
         }
     }
 
+    pub fn rotate_x(&mut self, radians: f64) {
+        let (s, c) = radians.sin_cos();
+        for v in &mut self.vertices {
+            let y = v.y * c - v.z * s;
+            let z = v.y * s + v.z * c;
+            v.y = y;
+            v.z = z;
+        }
+    }
+
+    pub fn rotate_y(&mut self, radians: f64) {
+        let (s, c) = radians.sin_cos();
+        for v in &mut self.vertices {
+            let x = v.x * c + v.z * s;
+            let z = -v.x * s + v.z * c;
+            v.x = x;
+            v.z = z;
+        }
+    }
+
+    pub fn scale_uniform(&mut self, factor: f64) {
+        if !factor.is_finite() || factor <= 0.0 {
+            return;
+        }
+        for v in &mut self.vertices {
+            v.x *= factor;
+            v.y *= factor;
+            v.z *= factor;
+        }
+    }
+
     pub fn flip(&mut self) {
         for t in &mut self.triangles {
             t.swap(1, 2);
@@ -824,6 +855,45 @@ mod tests {
         m.vertices.push(Vec3::new(100.0, 100.0, 100.0));
         assert_eq!(m.compact(), 1);
         assert_eq!(m.vertex_count(), 8);
+    }
+
+    #[test]
+    fn axis_rotations_preserve_volume() {
+        for (name, mut m) in [
+            ("x", Mesh::box_mesh(Vec3::new(0.0, 0.0, 0.0), Vec3::new(20.0, 4.0, 8.0))),
+            ("y", Mesh::box_mesh(Vec3::new(0.0, 0.0, 0.0), Vec3::new(20.0, 4.0, 8.0))),
+            ("z", Mesh::box_mesh(Vec3::new(0.0, 0.0, 0.0), Vec3::new(20.0, 4.0, 8.0))),
+        ] {
+            let v = m.volume();
+            match name {
+                "x" => m.rotate_x(std::f64::consts::FRAC_PI_2),
+                "y" => m.rotate_y(std::f64::consts::FRAC_PI_2),
+                _ => m.rotate_z(std::f64::consts::FRAC_PI_2),
+            }
+            assert!(m.is_watertight(), "{name}");
+            assert!((m.volume() - v).abs() < 1e-6, "{name}");
+            let size = m.bounds().size();
+            let expected: Vec3 = match name {
+                "x" => Vec3::new(20.0, 8.0, 4.0),
+                "y" => Vec3::new(8.0, 4.0, 20.0),
+                _ => Vec3::new(4.0, 20.0, 8.0),
+            };
+            assert!(size.approx_eq(expected, 1e-9), "{name}: {size:?}");
+        }
+    }
+
+    #[test]
+    fn uniform_scale_scales_volume() {
+        let mut m = Mesh::cube(10.0);
+        m.scale_uniform(2.0);
+        assert!((m.volume() - 8000.0).abs() < 1e-6);
+        assert_eq!(m.bounds().size(), Vec3::new(20.0, 20.0, 20.0));
+        m.scale_uniform(0.5);
+        assert!((m.volume() - 1000.0).abs() < 1e-6);
+        m.scale_uniform(0.0);
+        m.scale_uniform(-1.0);
+        m.scale_uniform(f64::NAN);
+        assert!((m.volume() - 1000.0).abs() < 1e-6);
     }
 
     #[test]
