@@ -1,6 +1,6 @@
 # Coverage report
 
-Measured on 2026-12-01 with:
+Measured on 2026-12-01 after the final Rust test suite with:
 
 ```sh
 cargo llvm-cov --workspace --summary-only
@@ -13,52 +13,55 @@ macOS 26.6 (Darwin 25.6.0) on Apple M1 Max.
 
 | Metric | Covered | Missed | Coverage |
 |---|---:|---:|---:|
-| Regions | 17,100 | 2,143 | **88.86%** |
+| Regions | 17,131 | 2,110 | **89.03%** |
 | Functions | 856 | 134 | **86.46%** |
-| Lines | 9,824 | 1,390 | **87.60%** |
+| Lines | 9,951 | 1,401 | **87.66%** |
 
-## By crate
+## By file
 
 | File | Lines covered | Lines missed | Line coverage |
 |---|---:|---:|---:|
-| layer-engine/job.rs | 708 | 166 | 81.01% |
-| layer-engine/settings.rs | 218 | 14 | 93.97% |
-| layer-fill/infill.rs | 514 | 12 | 97.72% |
-| layer-fill/support.rs | 464 | 42 | 91.70% |
-| layer-gcode/parser.rs | 490 | 77 | 86.42% |
-| layer-gcode/profile.rs | 104 | 6 | 94.55% |
-| layer-gcode/sim.rs | 248 | 17 | 93.58% |
-| layer-gcode/writer.rs | 437 | 27 | 94.18% |
-| layer-geom/aabb.rs | 69 | 9 | 88.46% |
-| layer-geom/poly.rs | 550 | 67 | 89.14% |
-| layer-geom/rng.rs | 72 | 7 | 91.14% |
-| layer-geom/vec.rs | 141 | 30 | 82.46% |
-| layer-mesh/load.rs | 607 | 54 | 91.83% |
-| layer-mesh/mesh.rs | 685 | 42 | 94.22% |
-| layer-mesh/repair.rs | 456 | 38 | 92.31% |
-| layer-mesh/shapes.rs | 147 | 8 | 94.84% |
-| layer-slice/contour.rs | 382 | 112 | 77.33% |
-| layer-slice/offset.rs | 600 | 30 | 95.24% |
-| layer-slice/plane.rs | 350 | 52 | 87.06% |
-| layer-studio/assets.rs | 30 | 0 | 100.00% |
-| layer-studio/json.rs | 474 | 51 | 90.29% |
-| layer-studio/server.rs | 1,839 | 180 | 91.08% |
-| fuzz/lib.rs | 239 | 7 | 97.15% |
-| **Total** | **9,824** | **1,390** | **87.60%** |
+| bench/src/main.rs | 263 | 263 | 0.00% |
+| crates/layer-engine/src/job.rs | 868 | 166 | 80.88% |
+| crates/layer-engine/src/settings.rs | 231 | 14 | 93.94% |
+| crates/layer-fill/src/infill.rs | 538 | 12 | 97.77% |
+| crates/layer-fill/src/support.rs | 495 | 41 | 91.72% |
+| crates/layer-gcode/src/parser.rs | 592 | 77 | 86.99% |
+| crates/layer-gcode/src/profile.rs | 109 | 6 | 94.50% |
+| crates/layer-gcode/src/sim.rs | 268 | 17 | 93.66% |
+| crates/layer-gcode/src/writer.rs | 505 | 28 | 94.46% |
+| crates/layer-geom/src/aabb.rs | 78 | 9 | 88.46% |
+| crates/layer-geom/src/poly.rs | 614 | 67 | 89.09% |
+| crates/layer-geom/src/rng.rs | 81 | 7 | 91.36% |
+| crates/layer-geom/src/vec.rs | 169 | 30 | 82.25% |
+| crates/layer-mesh/src/load.rs | 670 | 51 | 92.39% |
+| crates/layer-mesh/src/mesh.rs | 747 | 42 | 94.38% |
+| crates/layer-mesh/src/repair.rs | 499 | 39 | 92.18% |
+| crates/layer-mesh/src/shapes.rs | 155 | 8 | 94.84% |
+| crates/layer-slice/src/contour.rs | 490 | 112 | 77.14% |
+| crates/layer-slice/src/offset.rs | 615 | 30 | 95.12% |
+| crates/layer-slice/src/plane.rs | 402 | 48 | 88.06% |
+| crates/layer-studio/src/assets.rs | 26 | 0 | 100.00% |
+| crates/layer-studio/src/json.rs | 527 | 40 | 92.41% |
+| crates/layer-studio/src/server.rs | 2073 | 200 | 90.35% |
+| fuzz/src/lib.rs | 250 | 7 | 97.20% |
+| fuzz/src/main.rs | 20 | 20 | 0.00% |
+| src/main.rs | 67 | 67 | 0.00% |
+| **Total** | **9,951** | **1,401** | **87.66%** |
 
-The launcher (`src/main.rs`) and benchmark/fuzz binaries report 0% because they
-are process entry points exercised by the Playwright and shell acceptance
+The launcher (`src/main.rs`), benchmark binary and fuzz binary report 0% because
+they are process entry points exercised by the Playwright and shell acceptance
 commands, not by `cargo test`. The Playwright browser test is not counted in the
-Rust coverage instrument either.
+Rust coverage instrument.
 
 ## Interpretation
 
 Coverage is not correctness. This project's acceptance argument is the
 100-mesh invariant suite, volume identities, round-trip G-code checks,
-support/bridge invariants, 2,000-case malformed corpus, JSON corpus and browser
-E2E, in addition to these line numbers. The least-covered library area is
-`layer-slice/contour.rs` (fallback walks and rare touching loops), followed by
-`layer-engine/job.rs` (defensive error branches and all-profiler combinations).
-Those are the first places to add tests if coverage is extended.
+support/bridge invariants, 2,000-case malformed corpus, malformed JSON corpus
+and browser E2E, in addition to these line numbers. The least-covered library
+area is `layer-slice/contour.rs` (fallback walks and rare touching loops),
+followed by `layer-engine/job.rs` (defensive error branches and multi-profile
+paths). Those are the first places to add tests if coverage is extended.
 
 No external coverage service, CI upload, or golden badge is used.
