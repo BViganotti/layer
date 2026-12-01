@@ -135,6 +135,7 @@ Settings JSON uses camelCase:
 | `retractionLength` | number | 0–20 mm |
 | `retractionSpeed` | number | 1–200 mm/s |
 | `centerOnBed` | bool | |
+| `optimizeTravel` | bool | greedy nearest-neighbour order within each role group |
 | `maxLayers` | int | 1–50000 |
 
 ### `POST /api/mesh?name=<filename>`

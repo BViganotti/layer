@@ -168,6 +168,7 @@
     s.skirtLoops = Math.round(getNum("skirt"));
     s.brimWidth = getNum("brim");
     s.centerOnBed = $("center").checked;
+    s.optimizeTravel = $("optimizeTravel").checked;
     s.perimeterSpeed = getNum("perimeterSpeed");
     s.infillSpeed = getNum("infillSpeed");
     s.travelSpeed = getNum("travelSpeed");
@@ -202,6 +203,7 @@
     setv("skirt", s.skirtLoops);
     setv("brim", s.brimWidth);
     setc("center", s.centerOnBed);
+    setc("optimizeTravel", s.optimizeTravel !== false);
     setv("perimeterSpeed", s.perimeterSpeed);
     setv("infillSpeed", s.infillSpeed);
     setv("travelSpeed", s.travelSpeed);

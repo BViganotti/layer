@@ -1287,6 +1287,7 @@ fn settings_value(s: &SliceSettings) -> Value {
         ("retractionLength", Value::from(s.retraction_length)),
         ("retractionSpeed", Value::from(s.retraction_speed)),
         ("centerOnBed", Value::from(s.center_on_bed)),
+        ("optimizeTravel", Value::from(s.optimize_travel)),
         ("maxLayers", Value::from(s.max_layers)),
     ])
 }
@@ -1699,6 +1700,7 @@ fn merge_settings(current: &SliceSettings, v: &Value) -> Result<SliceSettings, S
     num!("retractionLength", retraction_length);
     num!("retractionSpeed", retraction_speed);
     boolean!("centerOnBed", center_on_bed);
+    boolean!("optimizeTravel", optimize_travel);
     integer!("maxLayers", max_layers);
     s.validate()?;
     Ok(s)
@@ -1765,6 +1767,7 @@ mod tests {
         assert!(v.get("printerId").is_some());
         assert!(v.get("rotationZDeg").is_some());
         assert_eq!(v.get("scalePercent").and_then(|v| v.as_f64()), Some(100.0));
+        assert_eq!(v.get("optimizeTravel").and_then(|v| v.as_bool()), Some(true));
     }
 
     #[test]
