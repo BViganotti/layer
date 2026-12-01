@@ -232,6 +232,25 @@
       sel.appendChild(o);
     });
     if (api.settings && api.settings.printerId) sel.value = api.settings.printerId;
+    var mat = $("material");
+    mat.innerHTML = "";
+    (profiles.materials || []).forEach(function (m) {
+      var o = document.createElement("option");
+      o.value = m.id;
+      o.textContent = m.name;
+      mat.appendChild(o);
+    });
+  }
+
+  function applyMaterialPreset(materialId) {
+    if (!api.profiles) return;
+    var m = (api.profiles.materials || []).find(function (x) { return x.id === materialId; });
+    if (!m) return;
+    $("nozzleTemp").value = Math.round(m.nozzleTemp);
+    $("bedTemp").value = Math.round(m.bedTemp);
+    $("fan").value = Math.round(m.fanPercent);
+    updateSliderLabels();
+    markDirty();
   }
 
   function printerById(id) {
@@ -617,6 +636,9 @@
     $("printer").addEventListener("change", function () {
       var p = printerById($("printer").value);
       if (p) { applyPrinterDefaults(p); markDirty(); }
+    });
+    $("material").addEventListener("change", function () {
+      applyMaterialPreset($("material").value);
     });
     document.querySelectorAll(".settings input, .settings select").forEach(function (el) {
       el.addEventListener("input", function () {
