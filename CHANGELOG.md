@@ -67,7 +67,7 @@ The first complete local slicer and simulator milestone.
 - Playwright passes the complete Studio flow: demo, slice, scrub, playback,
   G-code inspection, mesh export and download.
 - Line coverage is 87.66% (`cargo llvm-cov`), region coverage 89.03%.
-- The repository has 102 commits at this report, all built and tested locally.
+- The repository has 103 commits at this report, all built and tested locally.
 - Reproducible benchmark numbers are in `docs/BENCHMARKS.md`; coverage details
   and gaps are in `docs/COVERAGE.md`.
 
