@@ -1257,6 +1257,10 @@ fn settings_value(s: &SliceSettings) -> Value {
         ("layerHeight", Value::from(s.layer_height)),
         ("firstLayerHeight", Value::from(s.first_layer_height)),
         ("lineWidth", Value::from(s.line_width)),
+        ("rotationXDeg", Value::from(s.rotation_x_deg)),
+        ("rotationYDeg", Value::from(s.rotation_y_deg)),
+        ("rotationZDeg", Value::from(s.rotation_z_deg)),
+        ("scalePercent", Value::from(s.scale_percent)),
         ("wallCount", Value::from(s.wall_count)),
         ("topLayers", Value::from(s.top_layers)),
         ("bottomLayers", Value::from(s.bottom_layers)),
@@ -1661,6 +1665,10 @@ fn merge_settings(current: &SliceSettings, v: &Value) -> Result<SliceSettings, S
     num!("layerHeight", layer_height);
     num!("firstLayerHeight", first_layer_height);
     num!("lineWidth", line_width);
+    num!("rotationXDeg", rotation_x_deg);
+    num!("rotationYDeg", rotation_y_deg);
+    num!("rotationZDeg", rotation_z_deg);
+    num!("scalePercent", scale_percent);
     integer!("wallCount", wall_count);
     integer!("topLayers", top_layers);
     integer!("bottomLayers", bottom_layers);
@@ -1755,6 +1763,8 @@ mod tests {
         assert!(v.get("layerHeight").is_some());
         assert!(v.get("infillPattern").is_some());
         assert!(v.get("printerId").is_some());
+        assert!(v.get("rotationZDeg").is_some());
+        assert_eq!(v.get("scalePercent").and_then(|v| v.as_f64()), Some(100.0));
     }
 
     #[test]
