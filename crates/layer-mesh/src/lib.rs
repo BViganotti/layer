@@ -3,6 +3,7 @@
 pub mod load;
 pub mod mesh;
 pub mod repair;
+pub mod shapes;
 
 pub use load::{
     detect_format, encode_stl_binary, load_mesh, load_mesh_named, load_mesh_with, load_obj,
