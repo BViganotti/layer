@@ -2350,7 +2350,19 @@ mod http_tests {
         bytes.extend_from_slice(&tmp[..n]);
         let start = String::from_utf8_lossy(&bytes);
         assert!(start.contains("text/event-stream"), "{start}");
-        assert!(start.contains("data:"), "{start}");
+        // The handshake and the first status chunk may arrive in separate TCP
+        // reads. Wait for the initial data event before triggering a job.
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !String::from_utf8_lossy(&bytes).contains("data:") {
+            if Instant::now() > deadline {
+                panic!("no initial SSE data: {}", String::from_utf8_lossy(&bytes));
+            }
+            let n = stream.read(&mut tmp).unwrap_or(0);
+            if n == 0 {
+                break;
+            }
+            bytes.extend_from_slice(&tmp[..n]);
+        }
         // Trigger the demo and wait for a progress/status event.
         let (code, _, _) = request(
             &client,
