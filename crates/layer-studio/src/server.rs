@@ -16,7 +16,7 @@ use layer_geom::vec::Vec2;
 use layer_geom::Aabb;
 use layer_mesh::repair::health;
 use layer_mesh::shapes::{calibration_stack, demo_bracket, demo_knob};
-use layer_mesh::{load_mesh_named, LoadLimits, Mesh, MeshFormat};
+use layer_mesh::{encode_obj, encode_stl_binary, load_mesh_named, LoadLimits, Mesh, MeshFormat};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -987,6 +987,60 @@ fn route(stream: &mut TcpStream, req: &Request, state: &Arc<Mutex<AppState>>, bu
             let v = layer_value(job, idx);
             drop(g);
             let _ = send_json(stream, 200, &v, req.head_only);
+        }
+        ("GET", "/api/export/stl") | ("HEAD", "/api/export/stl") => {
+            let g = lock(state);
+            let mesh = if let Some(job) = &g.job {
+                Some(&job.mesh)
+            } else {
+                g.mesh.as_ref().map(|m| &m.mesh)
+            };
+            let Some(mesh) = mesh else {
+                drop(g);
+                let _ = send_error(stream, 404, "no mesh loaded");
+                return;
+            };
+            let body = encode_stl_binary(mesh);
+            drop(g);
+            let _ = write_response(
+                stream,
+                200,
+                "OK",
+                "model/stl",
+                &body,
+                vec![(
+                    "Content-Disposition".into(),
+                    "attachment; filename=layer-model.stl".into(),
+                )],
+                req.head_only,
+            );
+        }
+        ("GET", "/api/export/obj") | ("HEAD", "/api/export/obj") => {
+            let g = lock(state);
+            let mesh = if let Some(job) = &g.job {
+                Some(&job.mesh)
+            } else {
+                g.mesh.as_ref().map(|m| &m.mesh)
+            };
+            let Some(mesh) = mesh else {
+                drop(g);
+                let _ = send_error(stream, 404, "no mesh loaded");
+                return;
+            };
+            let body = encode_obj(mesh);
+            drop(g);
+            let _ = write_response(
+                stream,
+                200,
+                "OK",
+                "model/obj; charset=utf-8",
+                body.as_bytes(),
+                vec![(
+                    "Content-Disposition".into(),
+                    "attachment; filename=layer-model.obj".into(),
+                )],
+                req.head_only,
+            );
         }
         ("GET", "/api/gcode") | ("HEAD", "/api/gcode") => {
             let g = lock(state);
@@ -2035,6 +2089,28 @@ mod http_tests {
         assert!(headers
             .iter()
             .any(|(k, v)| k == "content-disposition" && v.contains("attachment")));
+        // Mesh export round-trips.
+        let (code, headers, stl) =
+            request(&client, "GET", "/api/export/stl", b"", true, false, "");
+        assert_eq!(code, 200);
+        assert!(headers
+            .iter()
+            .any(|(k, v)| k == "content-disposition" && v.contains(".stl")));
+        let (exported, fmt) =
+            layer_mesh::load_mesh_named("export.stl", &stl, Default::default()).unwrap();
+        assert_eq!(fmt, layer_mesh::MeshFormat::StlBinary);
+        assert!(exported.is_watertight());
+        assert!(exported.volume() > 1.0);
+        let (code, headers, obj) =
+            request(&client, "GET", "/api/export/obj", b"", true, false, "");
+        assert_eq!(code, 200);
+        assert!(headers
+            .iter()
+            .any(|(k, v)| k == "content-disposition" && v.contains(".obj")));
+        let (exported, fmt) =
+            layer_mesh::load_mesh_named("export.obj", &obj, Default::default()).unwrap();
+        assert_eq!(fmt, layer_mesh::MeshFormat::Obj);
+        assert!(exported.is_watertight());
         // Bad layer.
         let (code, _, _) = request(&client, "GET", "/api/layer?i=99999", b"", true, false, "");
         assert_eq!(code, 404);
