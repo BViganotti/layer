@@ -550,6 +550,23 @@ pub fn load_obj(data: &[u8], limits: LoadLimits) -> Result<Mesh, LoadError> {
     Ok(mesh)
 }
 
+/// Encode a mesh as Wavefront OBJ. Vertices use six decimals and faces are
+/// one-based triangles. The output is deterministic and round-trips through
+/// [`load_obj`].
+pub fn encode_obj(mesh: &Mesh) -> String {
+    let mut out = String::with_capacity(
+        64 + mesh.vertices.len() * 32 + mesh.triangles.len() * 24,
+    );
+    out.push_str("# Layer OBJ export\n# units: millimetres\n");
+    for v in &mesh.vertices {
+        out.push_str(&format!("v {:.6} {:.6} {:.6}\n", v.x, v.y, v.z));
+    }
+    for t in &mesh.triangles {
+        out.push_str(&format!("f {} {} {}\n", t[0] + 1, t[1] + 1, t[2] + 1));
+    }
+    out
+}
+
 /// Encode a mesh as binary STL (used by exports and tests). Normals are
 /// recomputed from geometry; degenerate faces get a zero normal.
 pub fn encode_stl_binary(mesh: &Mesh) -> Vec<u8> {
@@ -801,5 +818,30 @@ mod tests {
     fn empty_and_unknown() {
         assert_eq!(load_mesh(b"").unwrap_err(), LoadError::Empty);
         assert!(load_mesh(&[1, 2, 3, 4, 5, 6]).is_err());
+    }
+
+    #[test]
+    fn obj_encoder_round_trips() {
+        for mesh in [
+            Mesh::cube(10.0),
+            Mesh::cylinder(5.0, 12.0, 16),
+            Mesh::sphere(8.0, 8, 12),
+        ] {
+            let text = encode_obj(&mesh);
+            assert!(text.starts_with("# Layer OBJ export"));
+            assert!(text.contains("\nf 1 "));
+            let (loaded, fmt) =
+                load_mesh_named("export.obj", text.as_bytes(), LoadLimits::default()).unwrap();
+            assert_eq!(fmt, MeshFormat::Obj);
+            assert_eq!(loaded.triangles.len(), mesh.triangles.len());
+            assert!(loaded.is_watertight());
+            assert!(((loaded.volume() - mesh.volume()) / mesh.volume().max(1e-9)).abs() < 1e-4);
+        }
+    }
+
+    #[test]
+    fn obj_encoder_is_stable() {
+        let mesh = Mesh::torus(10.0, 3.0, 16, 8);
+        assert_eq!(encode_obj(&mesh), encode_obj(&mesh));
     }
 }
