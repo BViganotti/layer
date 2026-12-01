@@ -329,10 +329,23 @@
     } else {
       total = lines.length;
       var limit = 8000;
-      for (var k = 0; k < Math.min(lines.length, limit); k++) {
-        shown.push(String(k + 1).padStart(6, " ") + "  " + lines[k]);
+      if (lines.length <= limit) {
+        for (var k = 0; k < lines.length; k++) {
+          shown.push(String(k + 1).padStart(6, " ") + "  " + lines[k]);
+        }
+      } else {
+        // Keep both the header/body and the footer visible; the middle is
+        // available through search or download.
+        var tail = 900;
+        var head = limit - tail;
+        for (var h = 0; h < head; h++) {
+          shown.push(String(h + 1).padStart(6, " ") + "  " + lines[h]);
+        }
+        shown.push("… " + (lines.length - limit) + " lines omitted (search or download for the full file) …");
+        for (var t = lines.length - tail; t < lines.length; t++) {
+          shown.push(String(t + 1).padStart(6, " ") + "  " + lines[t]);
+        }
       }
-      if (lines.length > limit) shown.push("… " + (lines.length - limit) + " more lines (download for the full file)");
     }
     $("gcode").textContent = shown.join("\n");
     $("gcodeInfo").textContent = query
