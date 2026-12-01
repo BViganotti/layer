@@ -25,8 +25,10 @@ visible; the report column hides below 1180px.
 
 1. Open an STL/OBJ or click **Demo part**. The browser sends the raw bytes to
    `POST /api/mesh`; no server-side file path is involved.
-2. Adjust process settings. They are sent to `POST /api/settings` when Slice is
-   pressed, then the UI calls `POST /api/slice`.
+2. Adjust process settings. The material preset (PLA/PETG/ABS) fills nozzle,
+   bed and fan defaults; printer selection fills line width, temperatures and
+   travel. Settings are sent to `POST /api/settings` when Slice is pressed, then
+   the UI calls `POST /api/slice`.
 3. A worker thread slices, fills, writes G-code and simulates. Progress arrives
    through `EventSource` (`GET /api/events`) plus a 500 ms polling fallback.
 4. On ready the UI loads stats, layer metadata, the job mesh and the first

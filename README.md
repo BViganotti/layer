@@ -49,9 +49,10 @@ authenticated URL, and opens the browser. No terminal interaction is required
 after that. Use `--no-open` for headless runs; `--port` and `--token` exist for
 tests.
 
-Load an STL/OBJ, or press **Demo part**, then **Slice**. Slice settings include
-layer height, walls, top/bottom solid layers, infill pattern/density/angle,
-supports, skirt/brim, speeds and temperatures. The five profiles are Ender 3,
+Load an STL/OBJ, or press **Demo part**, then **Slice**. Choose a printer and a
+material preset (PLA/PETG/ABS), rotate/scale the model, and set layer height,
+walls, top/bottom solid layers, infill pattern/density/angle, supports,
+skirt/brim, speeds and temperatures. The five profiles are Ender 3,
 Prusa MK3S+, Voron 0.2, Bambu Lab X1 Carbon and Artillery Sidewinder X2.
 
 ## Library
