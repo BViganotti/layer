@@ -87,7 +87,12 @@
 
   function setPrinter(p) {
     if (!p) return;
-    state.printer = p;
+    // The profile API is camelCase; the renderer uses short build_* names.
+    state.printer = {
+      build_x: Number(p.build_x !== undefined ? p.build_x : (p.buildX !== undefined ? p.buildX : 220)),
+      build_y: Number(p.build_y !== undefined ? p.build_y : (p.buildY !== undefined ? p.buildY : 220)),
+      build_z: Number(p.build_z !== undefined ? p.build_z : (p.buildZ !== undefined ? p.buildZ : 250))
+    };
     requestDraw();
   }
 
@@ -114,7 +119,7 @@
     var center = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
     var size = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2], 1);
     state.target = [center[0], center[1], Math.max(hi[2] / 2, center[2])];
-    state.radius = Math.max(size, Math.min(state.printer.build_x, state.printer.build_y) * 0.35, 20);
+    state.radius = Math.max(size, 12);
     state.zoom = 1;
     requestDraw();
   }
@@ -508,6 +513,27 @@
     setCurrent: setCurrent,
     setMode: setMode,
     redraw: requestDraw,
-    colors: COLORS
+    colors: COLORS,
+    debugInfo: function () {
+      if (!canvas3d) return null;
+      var cam = camera();
+      var proj = makeProjector(cam, canvas3d.clientWidth, canvas3d.clientHeight);
+      return {
+        mode: state.mode,
+        hasMesh: !!state.mesh,
+        vertices: state.mesh ? state.mesh.vertices.length : 0,
+        triangles: state.mesh ? state.mesh.triangles.length : 0,
+        target: state.target,
+        printer: state.printer,
+        radius: state.radius,
+        zoom: state.zoom,
+        yaw: state.yaw,
+        pitch: state.pitch,
+        eye: cam.eye,
+        forward: cam.forward,
+        sample: proj(state.target),
+        size: [canvas3d.clientWidth, canvas3d.clientHeight]
+      };
+    }
   };
 })();
