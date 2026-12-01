@@ -9,6 +9,12 @@ print. The workbench is an original, dependency-free Studio served only on
 
 ![Layer Studio](e2e/studio-3d.png)
 
+Status: **0.1.0** — the full local slicing milestone is implemented. 260 Rust
+tests pass in debug and release, the 100-mesh/volume acceptance suite passes,
+coverage is 87.66% of lines, and the Playwright Studio flow passes. See
+[FINAL_REPORT.md](FINAL_REPORT.md) for the measured evidence and
+[LIMITATIONS.md](LIMITATIONS.md) for what is deliberately out of scope.
+
 ## What it does
 
 - **Mesh input** — binary and ASCII STL, and OBJ (including negative face
@@ -33,8 +39,8 @@ print. The workbench is an original, dependency-free Studio served only on
   fan/temperature control, five printer profiles, bounded parser and an
   acceleration-limited simulator with per-layer time/filament statistics.
 - **Studio** — 3D software renderer, 2D layer inspector, toolpath animation,
-  G-code inspector/search/download, live SSE progress, and token-protected
-  HTTP API. No CDN, fonts, images or network access.
+  G-code inspector/search/download, STL/OBJ export, live SSE progress, and a
+  token-protected HTTP API. No CDN, fonts, images or network access.
 - **Determinism** — identical inputs produce byte-identical G-code and stable
   slice hashes on the same platform.
 
@@ -63,13 +69,13 @@ Layer is a Cargo workspace. The crates can be used headlessly:
 use layer::engine::{run_job, SliceSettings};
 use layer::mesh::Mesh;
 
-let job = run_job(Mesh::cube(20.0), SliceSettings::default())?;
-println!("{} layers, {} g, {}",
+let job = run_job(Mesh::cube(20.0), SliceSettings::default())
+    .expect("a cube should slice");
+println!("{} layers, {:.1} g, {}",
     job.analysis.layer_count,
     job.analysis.filament_mass_g,
     job.analysis.time_hms());
-std::fs::write("cube.gcode", &job.gcode)?;
-# Ok::<(), Box<dyn std::error::Error>>(())
+std::fs::write("cube.gcode", &job.gcode).expect("write G-code");
 ```
 
 For explicit progress:
@@ -126,12 +132,23 @@ The acceptance suite includes:
 - G-code round-trip: parsed extrusion stays inside the model bounds; supports
   only under overhangs and clipped by the part; bridges anchor on both sides.
 - 1,000+ malformed mesh/G-code inputs rejected without a panic (the harness
-  runs 2,000 cases and reports the count).
+  runs 2,000 cases; the 10,000-case runner also passes).
+- 1,999 of 2,000 malformed JSON request bodies rejected without a panic.
+- 260 unit/integration tests; `cargo test` and `cargo test --release` pass.
 - Byte-identical G-code and slice hashes across runs.
-- Playwright: load demo, slice, scrub layers, play, inspect G-code, download.
+- Playwright: load demo, slice, scrub layers, play, inspect G-code, export mesh
+  and download G-code.
 
 `FINAL_REPORT.md` records the measured LOC, commit count, test count, coverage,
-benchmark output and known gaps.
+benchmark output and known gaps. Detailed engineering docs:
+
+- [Architecture](docs/ARCHITECTURE.md) · [Slicing/offset algorithm](docs/ARCHITECTURE.md#layer-slice)
+- [G-code dialect](docs/GCODE.md) · [Travel ordering](docs/TRAVEL.md)
+- [Supports and bridges](docs/SUPPORTS.md) · [Determinism](docs/DETERMINISM.md)
+- [HTTP API](docs/API.md) · [Security model](docs/SECURITY.md)
+- [Printer/material profiles](docs/PROFILES.md) · [Studio UI](docs/UI.md)
+- [Testing](docs/TESTING.md) · [Coverage](docs/COVERAGE.md) ·
+  [Benchmarks](docs/BENCHMARKS.md) · [Reproducibility](docs/REPRODUCIBILITY.md)
 
 ## Design rules
 
@@ -151,6 +168,12 @@ Read [LIMITATIONS.md](LIMITATIONS.md) before trusting a print. Notable examples:
 support columns are conservative rather than minimal; the simulator has no
 junction-speed planning; offsetting has documented edge/event caps; and this is
 a single-material FDM slicer, not a printer controller.
+
+## Repository
+
+<https://github.com/BViganotti/layer> — public source, issues and releases.
+There is deliberately no CI workflow; verification is local and reproducible
+with the commands above.
 
 ## License
 
