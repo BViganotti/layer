@@ -1,0 +1,14 @@
+{
+  "printers": [
+    {"id":"ender3","name":"Creality Ender 3","build":[220,220,250],"nozzle":0.4,"filament":1.75,"maxFeedrate":150,"maxAccel":500,"retraction":5.0,"nozzleTemp":200,"bedTemp":60,"fan":100},
+    {"id":"prusa-mk3s","name":"Original Prusa i3 MK3S+","build":[250,210,210],"nozzle":0.4,"filament":1.75,"maxFeedrate":200,"maxAccel":1250,"retraction":0.8,"nozzleTemp":215,"bedTemp":60,"fan":100},
+    {"id":"voron-0.2","name":"Voron 0.2","build":[120,120,120],"nozzle":0.4,"filament":1.75,"maxFeedrate":300,"maxAccel":3000,"retraction":0.4,"nozzleTemp":240,"bedTemp":100,"fan":80},
+    {"id":"bambu-x1c","name":"Bambu Lab X1 Carbon","build":[256,256,256],"nozzle":0.4,"filament":1.75,"maxFeedrate":500,"maxAccel":10000,"retraction":0.8,"nozzleTemp":220,"bedTemp":65,"fan":100},
+    {"id":"sidewinder-x2","name":"Artillery Sidewinder X2","build":[300,300,400],"nozzle":0.4,"filament":1.75,"maxFeedrate":150,"maxAccel":1000,"retraction":5.0,"nozzleTemp":210,"bedTemp":70,"fan":100}
+  ],
+  "materials": [
+    {"id":"pla","name":"PLA","nozzleTemp":210,"bedTemp":60,"fan":100,"density":1.24,"maxVolumetricSpeed":15},
+    {"id":"petg","name":"PETG","nozzleTemp":240,"bedTemp":80,"fan":50,"density":1.27,"maxVolumetricSpeed":10},
+    {"id":"abs","name":"ABS","nozzleTemp":250,"bedTemp":100,"fan":20,"density":1.04,"maxVolumetricSpeed":11}
+  ]
+}
