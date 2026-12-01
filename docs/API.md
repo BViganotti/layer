@@ -255,6 +255,14 @@ adds `Content-Disposition: attachment; filename=layer-print.gcode`. `409`/`404`
 if there is no job. Large responses are delivered completely (covered by a
 regression test).
 
+### `GET /api/export/stl` and `GET /api/export/obj`
+
+Return the repaired and placed job mesh (or the raw loaded mesh before a job)
+as binary STL (`model/stl`) or Wavefront OBJ (`model/obj; charset=utf-8`), with
+`Content-Disposition: attachment; filename=layer-model.stl|.obj`. `404` if no
+mesh is loaded. Both formats round-trip through the project loaders; the export
+is the same geometry the slicer used, not the coarse viewer sampling.
+
 ### `GET /api/events`
 
 Server-Sent Events stream (`text/event-stream`, chunked). Each event is:
