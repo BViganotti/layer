@@ -9,6 +9,7 @@ members = [
     "crates/layer-engine",
     "crates/layer-studio",
     "fuzz",
+    "bench",
 ]
 
 [workspace.package]

@@ -1,0 +1,21 @@
+[package]
+name = "layer-bench"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish = false
+description = "Dependency-free benchmarks for Layer"
+
+[dependencies]
+layer-geom.workspace = true
+layer-mesh.workspace = true
+layer-slice.workspace = true
+layer-fill.workspace = true
+layer-gcode.workspace = true
+layer-engine.workspace = true
+
+[[bin]]
+name = "layer-bench"
+path = "src/main.rs"
