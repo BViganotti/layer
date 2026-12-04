@@ -18,8 +18,9 @@ cargo build --release
 python3 e2e/studio_e2e.py
 ```
 
-The script picks a free loopback port, starts `target/release/layer` with
-`--no-open --token playwright-e2e-token`, opens the authenticated URL and:
+The script picks a free loopback port and a fresh random token, starts
+`target/release/layer` with `--no-open --token <generated>`, opens the
+authenticated URL and:
 
 1. checks that the page and all five printer profiles load;
 2. clicks **Demo part** and waits for a completed slice;
@@ -37,7 +38,8 @@ from an actual pass of the test.
 
 ## Notes
 
-- The server binds only to 127.0.0.1 and the test uses its random/fixed token.
+- The server binds only to 127.0.0.1 and the test generates a fresh random token
+  for each run.
 - Playwright's `wait_for_function` is not used because the Studio's CSP forbids
   `unsafe-eval`; the test polls locators from Python instead.
 - This is not CI and no workflow is committed, by project policy.

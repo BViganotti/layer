@@ -16,6 +16,7 @@ It fails on console errors, page errors, missing stats, or an empty download.
 """
 
 import os
+import secrets
 import socket
 import subprocess
 import sys
@@ -27,7 +28,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 BIN = ROOT / "target" / "release" / "layer"
-TOKEN = "playwright-e2e-token"
+# A fresh token per run: no test credential is committed to the repository.
+TOKEN = secrets.token_hex(16)
 
 
 def free_port() -> int:
